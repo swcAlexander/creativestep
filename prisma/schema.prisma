@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum PointEntryKind {
+  AWARD
+  CORRECTION
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique @db.VarChar(320)
+  passwordHash String    @db.VarChar(255)
+  role         UserRole
+  disabledAt   DateTime?
+  memberId     String    @unique
+  member       Member    @relation(fields: [memberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  pointEntries PointEntry[] @relation("PointEntryActor")
+  auditLogs    AuditLog[]   @relation("AuditActor")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([role])
+  @@index([disabledAt])
+}
+
+model Member {
+  id         String    @id @default(cuid())
+  firstName  String    @db.VarChar(100)
+  lastName   String    @db.VarChar(100)
+  birthYear  Int
+  archivedAt DateTime?
+
+  user        User?
+  pointEntries PointEntry[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([lastName, firstName])
+  @@index([archivedAt])
+}
+
+model PointEntry {
+  id             String         @id @default(cuid())
+  memberId       String
+  actorUserId    String
+  kind           PointEntryKind
+  amount         Int
+  occurredAt     DateTime       @db.Date
+  description    String         @db.Text
+  correctsEntryId String?
+
+  member        Member      @relation(fields: [memberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  actorUser     User        @relation("PointEntryActor", fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  correctsEntry PointEntry? @relation("PointCorrections", fields: [correctsEntryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  corrections   PointEntry[] @relation("PointCorrections")
+
+  createdAt DateTime @default(now())
+
+  @@index([memberId, occurredAt(sort: Desc)])
+  @@index([actorUserId, createdAt(sort: Desc)])
+  @@index([correctsEntryId])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String
+  action      String   @db.VarChar(100)
+  targetType  String   @db.VarChar(100)
+  targetId    String   @db.VarChar(100)
+  before      Json?
+  after       Json?
+
+  actorUser User @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@index([targetType, targetId, createdAt(sort: Desc)])
+  @@index([actorUserId, createdAt(sort: Desc)])
+}

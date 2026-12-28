@@ -1,0 +1,106 @@
+const directions = [
+  {
+    number: "01",
+    title: "Творчі майстерні",
+    description: "Простір, де можна пробувати нове, створювати й ділитися ідеями.",
+  },
+  {
+    number: "02",
+    title: "Спільні події",
+    description: "Зустрічі та ініціативи, що об’єднують дітей, родини й громаду.",
+  },
+  {
+    number: "03",
+    title: "Добрі справи",
+    description: "Вчимося підтримувати одне одного та змінювати громаду разом.",
+  },
+];
+
+export default function HomePage() {
+  return (
+    <>
+      <header className="site-header">
+        <a className="brand" href="#home" aria-label="Creative Step — на головну">
+          <span className="brand-mark" aria-hidden="true">к</span>
+          <span className="brand-copy">
+            <strong>Дитячий творчий крок</strong>
+            <span>CREATIVE STEP</span>
+          </span>
+        </a>
+        <nav className="main-nav" aria-label="Головна навігація">
+          <a href="#about">Про нас</a>
+          <a href="#directions">Напрямки</a>
+          <a href="#contact">Контакти</a>
+          <a href="/login">Вхід</a>
+        </nav>
+      </header>
+
+      <main id="home">
+        <section className="hero" aria-labelledby="hero-title">
+          <div className="hero-content">
+            <p className="eyebrow"><span /> Громадська організація</p>
+            <h1 id="hero-title">Кожен крок<br />починається <em>з ідеї.</em></h1>
+            <p className="hero-description">
+              Створюємо середовище, у якому діти розкривають таланти,
+              знаходять друзів і втілюють добрі задуми.
+            </p>
+            <a className="button button-primary" href="#about">Дізнатися про нас <span aria-hidden="true">↗</span></a>
+          </div>
+          <div className="hero-art" aria-hidden="true">
+            <div className="sun-shape" />
+            <div className="paper-card paper-card-back" />
+            <div className="paper-card paper-card-front">
+              <span className="art-spark art-spark-one">✳</span>
+              <span className="art-word">творимо<br /><i>разом</i></span>
+              <span className="art-spark art-spark-two">✦</span>
+              <span className="art-line" />
+            </div>
+            <span className="art-note">Ідеї мають силу</span>
+          </div>
+          <div className="hero-index" aria-hidden="true"><span>01</span> / 03</div>
+        </section>
+
+        <section className="intro section-wrap" id="about">
+          <p className="eyebrow">Про організацію</p>
+          <div className="intro-grid">
+            <h2>Робимо простір<br />для <em>зростання.</em></h2>
+            <p>
+              «Дитячий творчий крок» — спільнота людей, які вірять у дитячу
+              допитливість і силу взаємної підтримки. Ми об’єднуємо дітей,
+              батьків та партнерів навколо творчості й корисних ініціатив.
+            </p>
+          </div>
+        </section>
+
+        <section className="directions section-wrap" id="directions">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">Що нас об’єднує</p>
+              <h2>Рухаємося <em>разом.</em></h2>
+            </div>
+            <p>Маленькі кроки складаються у великі зміни.</p>
+          </div>
+          <div className="direction-grid">
+            {directions.map((direction) => (
+              <article className="direction-card" key={direction.number}>
+                <span className="direction-number">{direction.number}</span>
+                <div className="direction-symbol" aria-hidden="true">✳</div>
+                <h3>{direction.title}</h3>
+                <p>{direction.description}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      </main>
+
+      <footer className="site-footer" id="contact">
+        <a className="brand brand-footer" href="#home">
+          <span className="brand-mark" aria-hidden="true">к</span>
+          <span className="brand-copy"><strong>Дитячий творчий крок</strong><span>CREATIVE STEP</span></span>
+        </a>
+        <p>Творимо можливості для дітей і громади.</p>
+        <span className="footer-note">© {new Date().getFullYear()} Creative Step</span>
+      </footer>
+    </>
+  );
+}

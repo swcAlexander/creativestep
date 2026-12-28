@@ -155,3 +155,13 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+docs/
+!docs/DEVELOPMENT_STATUS.md
+.next-swc-cache/
+generated/prisma/
+AGENTS.md
+!docs/
+docs/*
+!docs/DEVELOPMENT_STATUS.md
+.neon
