@@ -60,7 +60,7 @@ export function PointsBrowser({ initialMembers, isSuperAdmin }: PointsBrowserPro
         if (!response.ok) throw new Error("request-failed");
         const data = await response.json() as { members: MemberSummary[] };
         setMembers(data.members);
-      } catch (error) {
+      } catch {
         if (!controller.signal.aborted) setListError("Не вдалося завантажити список. Оновіть сторінку й спробуйте ще раз.");
       } finally {
         if (!controller.signal.aborted) setLoading(false);

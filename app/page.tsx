@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const directions = [
   {
     number: "01",
@@ -28,7 +30,9 @@ export default function HomePage() {
           </span>
         </a>
         <nav className="main-nav" aria-label="Головна навігація">
-          <a href="#about">Про нас</a>
+          <a href="/about">Про нас</a>
+          <Link href="/news">Новини</Link>
+          <Link href="/articles">Статті</Link>
           <a href="#directions">Напрямки</a>
           <a href="#contact">Контакти</a>
           <a href="/login">Вхід</a>

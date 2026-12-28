@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { listAdminUsers } from "@/lib/admin/users";
@@ -12,11 +13,15 @@ export default async function AdminUsersPage() {
   return (
     <main className="audit-page">
       <header className="points-header">
-        <a className="brand" href="/" aria-label="Creative Step — на головну">
+        <Link className="brand" href="/" aria-label="Creative Step — на головну">
           <span className="brand-mark" aria-hidden="true">к</span>
           <span className="brand-copy"><strong>Дитячий творчий крок</strong><span>CREATIVE STEP</span></span>
-        </a>
+        </Link>
         <nav className="admin-nav" aria-label="Адміністрування">
+          <Link href="/admin/pages/about">Про нас</Link>
+          <Link href="/admin/media">Медіатека</Link>
+          <Link href="/admin/news">Новини</Link>
+          <Link href="/admin/articles">Статті</Link>
           <a href="/points">Система балів</a>
           <a href="/admin/audit">Журнал аудиту</a>
         </nav>

@@ -17,6 +17,17 @@ enum PointEntryKind {
   CORRECTION
 }
 
+enum ContentType {
+  NEWS
+  ARTICLE
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
 model User {
   id           String    @id @default(cuid())
   email        String    @unique @db.VarChar(320)
@@ -26,8 +37,11 @@ model User {
   memberId     String    @unique
   member       Member    @relation(fields: [memberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
-  pointEntries PointEntry[] @relation("PointEntryActor")
-  auditLogs    AuditLog[]   @relation("AuditActor")
+  pointEntries PointEntry[]  @relation("PointEntryActor")
+  auditLogs    AuditLog[]    @relation("AuditActor")
+  contentItems ContentItem[]
+  sitePages    SitePage[]    @relation("SitePageUpdater")
+  mediaAssets  MediaAsset[]  @relation("MediaAssetUploader")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -43,7 +57,7 @@ model Member {
   birthYear  Int
   archivedAt DateTime?
 
-  user        User?
+  user         User?
   pointEntries PointEntry[]
 
   createdAt DateTime @default(now())
@@ -54,18 +68,18 @@ model Member {
 }
 
 model PointEntry {
-  id             String         @id @default(cuid())
-  memberId       String
-  actorUserId    String
-  kind           PointEntryKind
-  amount         Int
-  occurredAt     DateTime       @db.Date
-  description    String         @db.Text
+  id              String         @id @default(cuid())
+  memberId        String
+  actorUserId     String
+  kind            PointEntryKind
+  amount          Int
+  occurredAt      DateTime       @db.Date
+  description     String         @db.Text
   correctsEntryId String?
 
-  member        Member      @relation(fields: [memberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  actorUser     User        @relation("PointEntryActor", fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  correctsEntry PointEntry? @relation("PointCorrections", fields: [correctsEntryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  member        Member       @relation(fields: [memberId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  actorUser     User         @relation("PointEntryActor", fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  correctsEntry PointEntry?  @relation("PointCorrections", fields: [correctsEntryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   corrections   PointEntry[] @relation("PointCorrections")
 
   createdAt DateTime @default(now())
@@ -76,11 +90,11 @@ model PointEntry {
 }
 
 model AuditLog {
-  id          String   @id @default(cuid())
+  id          String @id @default(cuid())
   actorUserId String
-  action      String   @db.VarChar(100)
-  targetType  String   @db.VarChar(100)
-  targetId    String   @db.VarChar(100)
+  action      String @db.VarChar(100)
+  targetType  String @db.VarChar(100)
+  targetId    String @db.VarChar(100)
   before      Json?
   after       Json?
 
@@ -91,4 +105,82 @@ model AuditLog {
   @@index([createdAt(sort: Desc)])
   @@index([targetType, targetId, createdAt(sort: Desc)])
   @@index([actorUserId, createdAt(sort: Desc)])
+}
+
+model ContentItem {
+  id            String        @id @default(cuid())
+  type          ContentType
+  slug          String        @unique @db.VarChar(180)
+  title         String        @db.VarChar(200)
+  excerpt       String?       @db.VarChar(500)
+  body          String        @db.Text
+  category      String?       @db.VarChar(100)
+  coverImageUrl String?       @db.VarChar(2048)
+  status        ContentStatus @default(DRAFT)
+  publishedAt   DateTime?
+  authorUserId  String
+
+  authorUser User @relation(fields: [authorUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([type, status, publishedAt(sort: Desc)])
+  @@index([type, category, status, publishedAt(sort: Desc)])
+  @@index([authorUserId, createdAt(sort: Desc)])
+}
+
+model SitePage {
+  id              String @id @default(cuid())
+  slug            String @unique @db.VarChar(100)
+  title           String @db.VarChar(200)
+  lead            String @db.Text
+  mission         String @db.Text
+  body            String @db.Text
+  directions      Json
+  updatedByUserId String
+
+  updatedByUser User            @relation("SitePageUpdater", fields: [updatedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  media         SitePageMedia[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([updatedByUserId, updatedAt(sort: Desc)])
+}
+
+model MediaAsset {
+  id               String    @id @default(cuid())
+  storageKey       String    @unique @db.VarChar(512)
+  originalFileName String    @db.VarChar(255)
+  contentType      String    @db.VarChar(100)
+  sizeBytes        Int
+  altText          String    @db.VarChar(300)
+  uploadedByUserId String
+  archivedAt       DateTime?
+
+  uploadedByUser User            @relation("MediaAssetUploader", fields: [uploadedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  sitePages      SitePageMedia[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([archivedAt, createdAt(sort: Desc)])
+  @@index([uploadedByUserId, createdAt(sort: Desc)])
+}
+
+model SitePageMedia {
+  sitePageId   String
+  mediaAssetId String
+  position     Int
+  archivedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  sitePage   SitePage   @relation(fields: [sitePageId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  mediaAsset MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([sitePageId, mediaAssetId])
+  @@index([sitePageId, position])
+  @@index([sitePageId, archivedAt, position])
+  @@index([mediaAssetId])
 }

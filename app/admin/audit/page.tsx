@@ -37,10 +37,10 @@ export default async function AuditPage({ searchParams }: AuditPageProps) {
   return (
     <main className="audit-page">
       <header className="points-header">
-        <a className="brand" href="/" aria-label="Creative Step — на головну">
+        <Link className="brand" href="/" aria-label="Creative Step — на головну">
           <span className="brand-mark" aria-hidden="true">к</span>
           <span className="brand-copy"><strong>Дитячий творчий крок</strong><span>CREATIVE STEP</span></span>
-        </a>
+        </Link>
         <nav className="admin-nav" aria-label="Адміністрування">
           <Link href="/points">Система балів</Link>
           <Link href="/admin/users">Користувачі</Link>

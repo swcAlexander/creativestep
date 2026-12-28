@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser, requireRole } from "@/lib/auth/session";
 import { signOut } from "@/app/login/actions";
@@ -16,10 +17,10 @@ export default async function PointsPage() {
   return (
     <main className="points-page">
       <header className="points-header">
-        <a className="brand" href="/" aria-label="Creative Step — на головну">
+        <Link className="brand" href="/" aria-label="Creative Step — на головну">
           <span className="brand-mark" aria-hidden="true">к</span>
           <span className="brand-copy"><strong>Дитячий творчий крок</strong><span>CREATIVE STEP</span></span>
-        </a>
+        </Link>
         <div className="points-account">
           <span>Внутрішній кабінет</span>
           {user.role === "SUPER_ADMIN" ? <a href="/admin/audit">Журнал аудиту</a> : null}
