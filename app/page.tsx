@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import { SiteHeader } from "@/app/components/site-header";
+import { getSiteUrl } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 const directions = [
   {
@@ -21,8 +27,23 @@ const directions = [
 ];
 
 export default function HomePage() {
+  const siteUrl = getSiteUrl();
+  const organizationJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "Дитячий творчий крок",
+    alternateName: "Creative Step",
+    url: siteUrl,
+    description:
+      "Громадська організація, що створює простір для творчого розвитку дітей, спільних подій та добрих справ.",
+  };
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd).replace(/</g, "\\u003c") }}
+      />
       <SiteHeader />
 
       <main id="home">

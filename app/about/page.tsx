@@ -9,7 +9,16 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getAboutPage();
-  return { title: `${page.title} — Creative Step`, description: page.lead };
+  return {
+    title: "Про нас",
+    description: page.lead,
+    alternates: { canonical: "/about" },
+    openGraph: {
+      title: `${page.title} — Creative Step`,
+      description: page.lead,
+      url: "/about",
+    },
+  };
 }
 
 export default function AboutPage() {

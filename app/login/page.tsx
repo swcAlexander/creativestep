@@ -1,7 +1,12 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { SiteHeader } from "@/app/components/site-header";
-import { signIn } from "@/app/login/actions";
 import { sanitizeReturnTo } from "@/lib/auth/return-to";
+
+export const metadata: Metadata = {
+  title: "Вхід",
+  robots: { index: false, follow: false },
+};
 
 type LoginPageProps = {
   searchParams: Promise<{ error?: string; next?: string }>;
@@ -20,7 +25,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           <p className="eyebrow">Creative Step · адміністративний доступ</p>
           <h1 id="login-title">Вхід до системи</h1>
           <p className="auth-description">Увійти можуть адміністратори організації.</p>
-          <form action={signIn} className="auth-form">
+          <form action="/api/auth/login" method="post" autoComplete="on" className="auth-form">
             <input type="hidden" name="next" value={nextPath} />
             <label htmlFor="email">Електронна пошта</label>
             <input id="email" name="email" type="email" autoComplete="username" required maxLength={320} />
