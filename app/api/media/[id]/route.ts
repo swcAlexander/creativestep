@@ -12,7 +12,7 @@ export async function GET(_request: Request, { params }: Context) {
     if (!asset) return NextResponse.json({ error: "Медіафайл не знайдено." }, { status: 404 });
     if (!asset.isPublic) {
       const user = await getCurrentUser();
-      if (!user || (user.role !== "ADMIN" && user.role !== "SUPER_ADMIN")) return NextResponse.json({ error: "Медіафайл не знайдено." }, { status: 404 });
+      if (!user || user.role !== "SUPER_ADMIN") return NextResponse.json({ error: "Медіафайл не знайдено." }, { status: 404 });
     }
     const url = await createR2DownloadUrl(asset.storageKey);
     return NextResponse.redirect(url, { status: 302, headers: { "Cache-Control": "private, no-store" } });

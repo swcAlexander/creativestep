@@ -1,4 +1,16 @@
 import type { AboutDirection, AboutPageInput } from "@/lib/admin/site-page";
+import type { AuthenticatedUser } from "@/lib/auth/session";
+
+export async function authorizeSitePageAdmin(loadUser?: () => Promise<AuthenticatedUser | null>) {
+  const user = loadUser
+    ? await loadUser()
+    : await (await import("@/lib/auth/session")).getCurrentUser();
+  if (!user) return { user: null, response: Response.json({ error: "Unauthorized" }, { status: 401 }) };
+  if (user.role !== "SUPER_ADMIN") {
+    return { user: null, response: Response.json({ error: "Forbidden" }, { status: 403 }) };
+  }
+  return { user, response: null };
+}
 
 export function parseAboutPageInput(value: Record<string, unknown>): AboutPageInput | null {
   const allowed = new Set(["title", "lead", "mission", "body", "directions", "mediaIds"]);

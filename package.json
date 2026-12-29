@@ -14,7 +14,8 @@
     "db:bootstrap-admin": "tsx scripts/bootstrap-super-admin.ts",
     "db:test-points-writes": "tsx scripts/test-points-writes.ts",
     "test:auth-rate-limit": "tsx scripts/test-auth-rate-limit.ts",
-    "db:test-admin-users": "tsx scripts/test-admin-users.ts"
+    "db:test-admin-users": "tsx scripts/test-admin-users.ts",
+    "test:stage14-access": "node --require ./tests/stage14-test-preload.cjs ./node_modules/tsx/dist/cli.mjs --test tests/stage14-access.test.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1197.0",

@@ -1,6 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { runIdempotently, WriteError } from "@/lib/points/write";
+import { archiveSitePageMediaLinks, isMediaPubliclyAvailable } from "@/lib/admin/site-page-access";
 
 type Transaction = Prisma.TransactionClient;
 
@@ -61,16 +62,23 @@ export async function listMediaAssets(input: { page: number; query?: string; inc
   return { items: assets, total, page: input.page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
 }
 
-export async function getActiveMediaAsset(id: string) {
-  const asset = await prisma.mediaAsset.findFirst({
+export async function getActiveMediaAsset(
+  id: string,
+  mediaAssets: Pick<typeof prisma.mediaAsset, "findFirst"> = prisma.mediaAsset,
+) {
+  const asset = await mediaAssets.findFirst({
     where: { id, archivedAt: null },
     select: {
       id: true,
       storageKey: true,
-      sitePages: { where: { sitePage: { slug: "about" } }, select: { sitePageId: true }, take: 1 },
+      sitePages: { where: { archivedAt: null }, select: { sitePageId: true, archivedAt: true } },
     },
   });
-  return asset ? { id: asset.id, storageKey: asset.storageKey, isPublic: asset.sitePages.length > 0 } : null;
+  return asset ? {
+    id: asset.id,
+    storageKey: asset.storageKey,
+    isPublic: isMediaPubliclyAvailable({ assetArchivedAt: null, activePageLinks: asset.sitePages }),
+  } : null;
 }
 
 function pageSnapshot(page: AboutPageInput & { id: string; updatedByUserId: string }) {
@@ -120,7 +128,9 @@ export function updateAboutPageWrite(tx: Transaction, actorUserId: string, key: 
 
     const nextIds = new Set(mediaIds);
     const removedIds = currentIds.filter((id) => !nextIds.has(id));
-    if (removedIds.length) await tx.sitePageMedia.updateMany({ where: { sitePageId: page.id, mediaAssetId: { in: removedIds }, archivedAt: null }, data: { archivedAt: new Date() } });
+    if (removedIds.length) {
+      await archiveSitePageMediaLinks((args) => tx.sitePageMedia.updateMany(args), page.id, removedIds, new Date());
+    }
     for (const [position, mediaAssetId] of mediaIds.entries()) {
       const existingLink = current?.media.find((link) => link.mediaAssetId === mediaAssetId);
       if (existingLink) {
@@ -152,8 +162,15 @@ export function createMediaAssetWrite(
   key: string,
   input: { storageKey: string; originalFileName: string; contentType: string; sizeBytes: number; altText: string },
 ) {
-  return runIdempotently(tx, actorUserId, key, "media.create", input, async () => {
-    const asset = await tx.mediaAsset.create({ data: { ...input, uploadedByUserId: actorUserId } });
+  const data = {
+    storageKey: input.storageKey,
+    originalFileName: input.originalFileName,
+    contentType: input.contentType,
+    sizeBytes: input.sizeBytes,
+    altText: input.altText,
+  };
+  return runIdempotently(tx, actorUserId, key, "media.create", data, async () => {
+    const asset = await tx.mediaAsset.create({ data: { ...data, uploadedByUserId: actorUserId } });
     await tx.auditLog.create({
       data: {
         actorUserId,

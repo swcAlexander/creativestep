@@ -1,6 +1,6 @@
-﻿# Стан розробки Creative Step
+# Стан розробки Creative Step
 
-Останнє оновлення: 28.12.2026
+Останнє оновлення: 29.12.2026
 
 Цей документ описує фактичний стан реалізації та оновлюється після кожного етапу.
 
@@ -89,14 +89,13 @@
 - `/points` і читання списків учасників, профілів, балансу та повної історії мають бути доступні авторизованим `ADMIN` і `SUPER_ADMIN`.
 - Створення, редагування й архівування учасників, нарахування та коригування балів дозволяються лише `SUPER_ADMIN`.
 - Керування користувачами та ролями, а також читання журналу аудиту дозволяються лише `SUPER_ADMIN`.
-- `/points` і GET API читання балів уже захищені серверною перевіркою ролей; API запису та сервіси управління ще не створені.
+- `/points`, API читання й запису балів, а також керування учасниками вже реалізовані з серверною перевіркою ролей.
 - Для входу потрібен наявний у БД користувач з підтримуваним scrypt password hash і значення `SESSION_SECRET` у `.env`.
 
 ## Ще не реалізовано
 
 - Журналювання подій входу.
-- Фактичне застосування migration 14 до Neon; без нього сторінковий редактор і медіатека не мають таблиць для роботи.
-- R2 credentials і bucket CORS конфігурація; upload E2E не можна виконати до їх налаштування.
+- Повний upload E2E ще не підтверджений до кінця (міграцію `20261228160000_add_site_pages_and_media` вже застосовано до Neon; R2 credentials і bucket CORS налаштовані локально в `.env`).
 
 ## Перевірки та обмеження
 
@@ -132,7 +131,7 @@
 - Додано маршрут `/about` з описом організації, її завданням і напрямками діяльності; сторінка має власні metadata та адаптивну верстку.
 - Навігація головної сторінки тепер веде на `/about`; зі сторінки «Про нас» доступні переходи на головну, напрямки, контакти та вхід.
 - Використано наявний опис із головної сторінки. Дати історії, перелік завершених проєктів, назви партнерів і фотографії не додавалися, бо підтверджених матеріалів для них у проєкті немає.
-- Сторінка статична; редагування вмісту через адмінпанель і CMS не реалізовані. Схему БД не змінювали.
+- На завершення етапу 10 сторінка була статичною; редагування через адмінпанель і CMS ще не реалізували, схему БД не змінювали. Це історичний стан до етапу 14, коли додано редактор і медіатеку.
 
 ### Етап 11 — модель даних CMS новин і статей
 
@@ -164,36 +163,30 @@
 - Додано загальні сторінкові metadata та динамічні title/description для деталей опублікованих матеріалів.
 - Перевірки: `npm.cmd run lint` — успішно; `npm.cmd run build` — успішно, маршрути `/news`, `/news/[slug]`, `/articles` і `/articles/[slug]` увійшли до production build. HTTP E2E з draft fixtures не запускався; у БД немає контентних тестових записів.
 
-## Наступний крок
-
-### Етап 14 — проєктування редактора «Про нас» і медіатеки (очікує погодження)
+### Етап 14 — початкове проєктування (історичний запис)
 
 - Поточний `/about` статичний. Для збереження редагованих полів пропонується додати модель `SitePage` для ключа `about` із заголовком, вступом, місією, Markdown-текстом, автором і timestamps. До першого збереження сторінка використовуватиме поточний статичний вміст; seed/initial insert не потрібен.
 - Для бібліотеки метаданих пропонуються моделі `MediaAsset` (object key, публічний URL, назва, MIME type, розмір, alt text, автор, архівний стан) і `SitePageMedia` (зв’язок сторінки з файлами та порядок показу). Завантажені байти мають зберігатися в S3-сумісному persistent object storage; у файлову систему Next.js production upload не записувати.
-- Плановані admin routes: `/admin/pages/about`, `/admin/media`; API читання/оновлення сторінки та список/upload/update/archive медіафайлів. Усі операції доступні тільки авторизованим `ADMIN` і `SUPER_ADMIN`, мають server-side role guard, idempotency та audit details. Файли фізично не видаляти під час archive.
-- Для storage потрібні налаштування endpoint, region, bucket, access key, secret key і public base URL. Provider у проєкті ще не підключений; `.env` і Neon schema на цьому етапі не змінювали.
-- На етапі проєктування таблиці й provider ще не були погоджені. Користувач згодом обрав Cloudflare R2 і дозволив підготувати, але не застосовувати, migration без seed/імпорту.
+- Початковий план передбачав admin routes `/admin/pages/about` і `/admin/media` та persistent object storage. Реалізований доступ і вибраний Cloudflare R2 описані нижче.
+- На початку проєктування provider і таблиці ще не були погоджені. Подальші рішення та реалізований стан зафіксовано в наступному підрозділі.
 
-### Етап 14 — реалізація до застосування міграції
+### Уніфікація меню та повернення після входу
 
-- Додано Prisma-моделі `SitePage`, `MediaAsset`, `SitePageMedia`, їхні зв’язки, унікальні індекси й індекси читання/архіву. Migration SQL підготовлено як `20261228160000_add_site_pages_and_media`; уміст показаний користувачу для окремого рішення.
-- Міграцію **не застосовано** до Neon. Таблиці не створювалися; seed, імпорт, запити на зміну або видалення наявних даних не виконувалися. Migration має лише `CREATE TABLE`, індекси та foreign keys.
+- Додано спільний компонент верхньої панелі `app/components/site-header.tsx` (`SiteHeader`) і клієнтську навігацію `app/components/site-header-nav.tsx` (`SiteHeaderNav`), який використовується на всіх публічних і адміністративних сторінках (`/`, `/about`, `/news`, `/articles`, `/login`, `/points`, `/admin/news`, `/admin/articles`, `/admin/pages/about`, `/admin/media`, `/admin/users`, `/admin/audit`).
+- Меню єдине й однакове для поточної ролі на кожній сторінці: публічні (`Головна`, `Про нас`, `Новини`, `Статті`), для `ADMIN`/`SUPER_ADMIN` (`Система балів`, `Керування новинами`, `Керування статтями`), для `SUPER_ADMIN` (`Редактор «Про нас»`, `Медіатека`, `Користувачі`, `Аудит`).
+- Пункти «Напрямки» і «Контакти» прибрано з верхнього меню (секції `#directions` і `#contact` на сторінках `/` і `/about` збережено).
+- Кнопка «Вхід» / «Вийти» відображається на кожній сторінці без приховування на мобільних екранах (прибрано `display: none` правила в `app/globals.css`).
+- Додано `lib/auth/return-to.ts`: `signIn` повертає користувача на безпечний внутрішній `next` (наприклад, `/about`, `/news`, `/admin/media`), із якого було відкрито `/login`, замість примусового перенаправлення на `/points`; `signOut` залишає на публічній сторінці або переводить на `/` при виході із захищених маршрутів (`/points`, `/admin/*`).
+- Захищені сторінки при відсутності сесії перенаправляють на `/login?next=<поточний_шлях>`.
+- Застосування міграції `20261228160000_add_site_pages_and_media` до Neon підтверджено: `prisma migrate deploy` і `prisma migrate status` завершилися з `Database schema is up to date!`.
+
+### Етап 14 — реалізований код і статус міграції
+
+- Додано Prisma-моделі `SitePage`, `MediaAsset`, `SitePageMedia`, їхні зв’язки, унікальні індекси й індекси читання/архіву. SQL `20261228160000_add_site_pages_and_media` застосовано до Neon через `prisma migrate deploy` (підтверджено `prisma migrate status`: `Database schema is up to date!`). SQL створює таблиці, індекси й зовнішні ключі; seed і зміни наявних рядків відсутні.
 - Додано admin редактор `/admin/pages/about` і `PUT /api/admin/pages/about`. Якщо рядка `SitePage` ще немає, GET використовує поточний текст із коду; перше ручне збереження створить рядок та audit entry. Seed не виконується.
 - Додано `/admin/media`, `GET /api/admin/media`, `POST /api/admin/media/upload-url`, `POST /api/admin/media/confirm`, `PATCH /api/admin/media/[id]`, `POST /api/admin/media/[id]/archive` і public delivery `/api/media/[id]`.
-- Upload виконується безпосередньо до R2 за signed PUT URL (5 хвилин), з checksum SHA-256, MIME allowlist, перевіркою file signature та лімітами: image 15 MB, PDF 25 MB, MP4 100 MB. Confirm робить HeadObject/type/size і magic-byte check до вставки metadata. Для браузерного upload треба дозволити CORS `PUT` із origin сайту та headers `Content-Type`, `x-amz-checksum-sha256`.
-- Активний медіафайл доступний публічно лише якщо прив’язаний до About; інші медіафайли може читати автентифікований адміністратор. Архівація змінює metadata в БД і закриває public delivery; байти в R2 не видаляються.
-- Додано порожні R2 env keys у `.env.example`: endpoint, bucket, access key ID, secret access key. `.env` не змінювався. R2 token рекомендовано обмежити конкретним bucket і Object Read & Write.
-- `npx prisma validate`, `npm.cmd run db:generate`, `npm.cmd run lint`, `npm.cmd run build` — успішно. Build містить admin routes, About і media API. R2 upload E2E не виконувався, бо credentials/CORS ще не налаштовані.
-
-## Наступний крок
-
-Перевірити перелік змін і SQL migration `20261228160000_add_site_pages_and_media`. Застосування до Neon виконується лише після окремого підтвердження користувача. Після migration користувач додає R2 env values і налаштовує bucket CORS для origin застосунку; тоді можна провести upload E2E. Будь-які фактичні зміни учасників чи балів у Neon надалі виконувати лише в окремо підтвердженому обсязі.
-
-
-
-
-### Оновлення після підтвердження міграції
-
-- Користувач окремо підтвердив застосування міграції `20261228160000_add_site_pages_and_media`.
-- `prisma migrate status` і `prisma migrate deploy` завершилися помилкою Prisma Schema Engine без діагностики до підтвердження результату; Node smoke check також упав на системній помилці `uv_os_get_passwd` (`ENOMEM`).
-- Немає підтвердження, що міграція застосована. Не запускати повторне застосування, доки відновлення Prisma/Node runtime не дозволить перевірити статус і зафіксувати результат.
+- Upload виконується безпосередньо до R2 за signed PUT URL (5 хвилин), з checksum SHA-256, MIME allowlist, перевіркою file signature та лімітами: image 15 MB, PDF 25 MB, MP4 100 MB. У `getSignedUrl` явно задано `signableHeaders` і `unhoistableHeaders` для `content-type` і `x-amz-checksum-sha256` (інакше AWS SDK виносив `x-amz-checksum-sha256` у query, а повторна передача цього заголовка браузером викликала `403 SignatureDoesNotMatch` на R2). На `S3Client` задано `responseChecksumValidation: "WHEN_REQUIRED"`, щоб AWS SDK не звіряв full-file `x-amz-checksum-sha256` проти часткової відповіді `Range: bytes=0-31` у `verifyR2Upload`. Confirm робить HeadObject/type/size і magic-byte check до вставки metadata. Для браузерного upload треба дозволити CORS `PUT` із origin сайту та headers `Content-Type`, `x-amz-checksum-sha256`.
+- Адмінсторінки About/media та всі About/media admin API вимагають лише `SUPER_ADMIN`; спільний guard новин і статей не змінювався. Посилання на `/admin/pages/about` і `/admin/media` у навігації `/admin/news` і `/admin/articles` також приховано для `ADMIN`. Публічна сторінка `/about` відкрита для всіх. Публічна видача `/api/media/[id]` вимагає неархівний `MediaAsset` і хоча б один активний, неархівний `SitePageMedia`; активний зв’язок з іншою сторінкою зберігає доступ. Для неприв’язаного активного `MediaAsset` доступ через `/api/media/[id]` дозволений лише `SUPER_ADMIN` (`ADMIN` і неавторизовані отримують `404`). `SitePage` не має статусу чернетки/публікації, отже наявний рядок вважається публічним. Архівація зв’язку не видаляє asset або R2 object.
+- `POST /api/admin/media/confirm` і `createMediaAssetWrite` явно відбирають поля моделі `MediaAsset` (`storageKey`, `originalFileName`, `contentType`, `sizeBytes`, `altText`), щоб не передавати зайве поле `checksumSha256` у Prisma `create`; виклик `createMediaStorageKey` у `confirm` перенесено в `try/catch`.
+- Додано порожні R2 env keys у `.env.example`: endpoint, bucket, access key ID, secret access key. `.env` не змінювався. R2 token рекомендовано обмежити конкретним bucket і Object Read & Write. Користувач підтвердив, що R2 credentials і bucket CORS налаштовані локально в `.env`; створювати папки в R2 вручну не потрібно (object key з префіксом `media/...` створюється автоматично під час `PUT`). Cloudinary у проєкті не використовується.
+- `npm.cmd run test:stage14-access` — 8/8 успішно: тести перевіряють guard `SUPER_ADMIN`/`ADMIN`, `getActiveMediaAsset`, `updateAboutPageWrite`, `createMediaAssetWrite` (без передачі `checksumSha256` у Prisma `create` та із записом `MEDIA_CREATED` в аудит) і обмеження непублічного `/api/media/[id]` роллю `SUPER_ADMIN`. `npm.cmd run lint` і `npx.cmd tsc --noEmit` — успішно. R2 upload E2E не запускався; Neon і міграції не використовувалися.

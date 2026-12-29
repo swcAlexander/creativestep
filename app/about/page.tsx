@@ -3,6 +3,7 @@ import Image from "next/image";
 import type { Metadata } from "next";
 import { getAboutPage } from "@/lib/admin/site-page";
 import { MarkdownContent } from "@/app/content/markdown-content";
+import { SiteHeader } from "@/app/components/site-header";
 
 export const dynamic = "force-dynamic";
 
@@ -20,23 +21,7 @@ async function AboutPageContent() {
   const directions = page.directions;
   return (
     <div className="about-page">
-      <header className="site-header">
-        <Link className="brand" href="/" aria-label="Creative Step — на головну">
-          <span className="brand-mark" aria-hidden="true">к</span>
-          <span className="brand-copy">
-            <strong>Дитячий творчий крок</strong>
-            <span>CREATIVE STEP</span>
-          </span>
-        </Link>
-        <nav className="main-nav" aria-label="Головна навігація">
-          <Link href="/">Головна</Link>
-          <Link href="/news">Новини</Link>
-          <Link href="/articles">Статті</Link>
-          <a href="#directions">Напрямки</a>
-          <a href="#contact">Контакти</a>
-          <a href="/login">Вхід</a>
-        </nav>
-      </header>
+      <SiteHeader />
 
       <main className="about-main">
         <section className="about-hero" aria-labelledby="about-title">

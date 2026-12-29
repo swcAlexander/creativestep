@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { listMediaAssets } from "@/lib/admin/site-page";
-import { authorizeContentWrite } from "@/lib/admin/content-http";
+import { authorizeSitePageAdmin } from "@/lib/admin/site-page-http";
 
 export async function GET(request: NextRequest) {
-  const auth = await authorizeContentWrite();
+  const auth = await authorizeSitePageAdmin();
   if (auth.response) return auth.response;
   const query = request.nextUrl.searchParams.get("q")?.trim().slice(0, 100) ?? "";
   const pageValue = Number(request.nextUrl.searchParams.get("page") ?? "1");

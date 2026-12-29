@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { updateMediaAssetWrite } from "@/lib/admin/site-page";
-import { authorizeContentWrite } from "@/lib/admin/content-http";
+import { authorizeSitePageAdmin } from "@/lib/admin/site-page-http";
 import { parseAltText } from "@/lib/admin/site-page-http";
 import { readJsonObject } from "@/lib/media/validation";
 import { runSerializableWrite } from "@/lib/points/write";
@@ -9,7 +9,7 @@ import { readIdempotencyKey, writeErrorResponse, writeSuccessResponse } from "@/
 type Context = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: NextRequest, { params }: Context) {
-  const auth = await authorizeContentWrite();
+  const auth = await authorizeSitePageAdmin();
   if (auth.response) return auth.response;
   const key = readIdempotencyKey(request);
   if (!key) return NextResponse.json({ error: "Потрібен коректний Idempotency-Key." }, { status: 400 });

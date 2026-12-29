@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { SiteHeader } from "@/app/components/site-header";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getAuditPage } from "@/lib/audit/read";
 
@@ -27,7 +28,7 @@ function formatDate(value: string) {
 
 export default async function AuditPage({ searchParams }: AuditPageProps) {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login?next=/admin/audit");
   if (user.role !== "SUPER_ADMIN") redirect("/");
 
   const { page: pageValue } = await searchParams;
@@ -36,16 +37,7 @@ export default async function AuditPage({ searchParams }: AuditPageProps) {
 
   return (
     <main className="audit-page">
-      <header className="points-header">
-        <Link className="brand" href="/" aria-label="Creative Step — на головну">
-          <span className="brand-mark" aria-hidden="true">к</span>
-          <span className="brand-copy"><strong>Дитячий творчий крок</strong><span>CREATIVE STEP</span></span>
-        </Link>
-        <nav className="admin-nav" aria-label="Адміністрування">
-          <Link href="/points">Система балів</Link>
-          <Link href="/admin/users">Користувачі</Link>
-        </nav>
-      </header>
+      <SiteHeader />
       <section className="audit-main">
         <p className="eyebrow">Доступно лише суперадміністратору</p>
         <h1>Журнал аудиту</h1>

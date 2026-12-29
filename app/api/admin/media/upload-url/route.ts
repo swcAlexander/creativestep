@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authorizeContentWrite } from "@/lib/admin/content-http";
+import { authorizeSitePageAdmin } from "@/lib/admin/site-page-http";
 import { createMediaStorageKey, parseMediaUploadInput, readJsonObject } from "@/lib/media/validation";
 import { createR2UploadUrl } from "@/lib/media/r2-storage";
 import { readIdempotencyKey } from "@/lib/points/write-http";
 
 export async function POST(request: NextRequest) {
-  const auth = await authorizeContentWrite();
+  const auth = await authorizeSitePageAdmin();
   if (auth.response) return auth.response;
   const key = readIdempotencyKey(request);
   if (!key) return NextResponse.json({ error: "Потрібен коректний Idempotency-Key." }, { status: 400 });

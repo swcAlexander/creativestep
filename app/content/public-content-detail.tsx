@@ -15,7 +15,10 @@ export async function PublicContentDetail({ type, slug, preview = false }: { typ
   let item;
   if (preview) {
     const user = await getCurrentUser();
-    if (!user) redirect("/login");
+    if (!user) {
+      const previewPath = `${type === "NEWS" ? "/news" : "/articles"}/${slug}?preview=1`;
+      redirect(`/login?next=${encodeURIComponent(previewPath)}`);
+    }
     if (user.role !== "ADMIN" && user.role !== "SUPER_ADMIN") notFound();
     item = await getContentItemBySlug(type, slug, true);
   } else {

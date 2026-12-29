@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { SiteHeader } from "@/app/components/site-header";
+
+export const dynamic = "force-dynamic";
 
 const directions = [
   {
@@ -21,23 +23,7 @@ const directions = [
 export default function HomePage() {
   return (
     <>
-      <header className="site-header">
-        <a className="brand" href="#home" aria-label="Creative Step — на головну">
-          <span className="brand-mark" aria-hidden="true">к</span>
-          <span className="brand-copy">
-            <strong>Дитячий творчий крок</strong>
-            <span>CREATIVE STEP</span>
-          </span>
-        </a>
-        <nav className="main-nav" aria-label="Головна навігація">
-          <a href="/about">Про нас</a>
-          <Link href="/news">Новини</Link>
-          <Link href="/articles">Статті</Link>
-          <a href="#directions">Напрямки</a>
-          <a href="#contact">Контакти</a>
-          <a href="/login">Вхід</a>
-        </nav>
-      </header>
+      <SiteHeader />
 
       <main id="home">
         <section className="hero" aria-labelledby="hero-title">

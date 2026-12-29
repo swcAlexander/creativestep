@@ -30,6 +30,7 @@ function client() {
     endpoint: current.endpoint,
     region: "auto",
     forcePathStyle: true,
+    responseChecksumValidation: "WHEN_REQUIRED",
     credentials: { accessKeyId: current.accessKeyId, secretAccessKey: current.secretAccessKey },
   });
   cached = { signature, client: created, bucket: current.bucket };
@@ -43,9 +44,12 @@ export async function createR2UploadUrl(input: { storageKey: string; contentType
     Key: input.storageKey,
     ContentType: input.contentType,
     ChecksumSHA256: input.checksumSha256,
-    CacheControl: "public, max-age=31536000, immutable",
   });
-  return getSignedUrl(storage.client, command, { expiresIn: 300 });
+  return getSignedUrl(storage.client, command, {
+    expiresIn: 300,
+    signableHeaders: new Set(["content-type", "x-amz-checksum-sha256"]),
+    unhoistableHeaders: new Set(["content-type", "x-amz-checksum-sha256"]),
+  });
 }
 
 export async function verifyR2Upload(input: { storageKey: string; contentType: string; sizeBytes: number }) {

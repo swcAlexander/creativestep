@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAboutPage, updateAboutPageWrite } from "@/lib/admin/site-page";
 import { parseAboutPageInput } from "@/lib/admin/site-page-http";
-import { authorizeContentWrite } from "@/lib/admin/content-http";
 import { readJsonObject } from "@/lib/media/validation";
+import { authorizeSitePageAdmin } from "@/lib/admin/site-page-http";
 import { runSerializableWrite } from "@/lib/points/write";
 import { readIdempotencyKey, writeErrorResponse, writeSuccessResponse } from "@/lib/points/write-http";
 
 export async function GET() {
-  const auth = await authorizeContentWrite();
+  const auth = await authorizeSitePageAdmin();
   if (auth.response) return auth.response;
   try {
     const page = await getAboutPage(true);
@@ -18,7 +18,7 @@ export async function GET() {
 }
 
 export async function PUT(request: NextRequest) {
-  const auth = await authorizeContentWrite();
+  const auth = await authorizeSitePageAdmin();
   if (auth.response) return auth.response;
   const key = readIdempotencyKey(request);
   if (!key) return NextResponse.json({ error: "Потрібен коректний Idempotency-Key." }, { status: 400 });

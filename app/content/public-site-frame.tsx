@@ -1,23 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SiteHeader } from "@/app/components/site-header";
 
 export function PublicSiteFrame({ children }: { children: ReactNode }) {
   return (
     <>
-      <header className="site-header">
-        <Link className="brand" href="/" aria-label="Creative Step — на головну">
-          <span className="brand-mark" aria-hidden="true">к</span>
-          <span className="brand-copy"><strong>Дитячий творчий крок</strong><span>CREATIVE STEP</span></span>
-        </Link>
-        <nav className="main-nav" aria-label="Головна навігація">
-          <Link href="/about">Про нас</Link>
-          <Link href="/news">Новини</Link>
-          <Link href="/articles">Статті</Link>
-          <Link href="/#directions">Напрямки</Link>
-          <Link href="/#contact">Контакти</Link>
-          <Link href="/login">Вхід</Link>
-        </nav>
-      </header>
+      <SiteHeader />
       {children}
       <footer className="site-footer">
         <Link className="brand brand-footer" href="/">
