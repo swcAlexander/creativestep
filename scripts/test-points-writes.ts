@@ -45,21 +45,18 @@ try {
     await createPointOperationWrite(tx, actor.id, `test-deduct-${suffix}`, memberId, {
       type: "DEDUCT", amount: 3, occurredAt: operationDate, description: "Temporary integration fixture deduction",
     });
-    await assert.rejects(
-      createPointOperationWrite(tx, actor.id, `test-low-${suffix}`, memberId, {
-        type: "DEDUCT", amount: 10, occurredAt: operationDate, description: "Insufficient balance check",
-      }),
-      (error: unknown) => error instanceof PointsWriteError && error.status === 409,
-    );
+    await createPointOperationWrite(tx, actor.id, `test-low-${suffix}`, memberId, {
+      type: "DEDUCT", amount: 10, occurredAt: operationDate, description: "Temporary integration fixture deduction below zero",
+    });
     await createPointOperationWrite(tx, actor.id, `test-correct-${suffix}`, memberId, {
-      type: "CORRECT", balance: 4, occurredAt: operationDate, description: "Temporary integration fixture correction",
+      type: "CORRECT", balance: -4, occurredAt: operationDate, description: "Temporary integration fixture negative balance correction",
     });
 
     const entries = await tx.pointEntry.findMany({ where: { memberId }, select: { id: true, amount: true } });
-    assert.equal(entries.length, 3, "Replayed requests must not create additional point entries.");
-    assert.equal(entries.reduce((total, entry) => total + entry.amount, 0), 4, "Award, deduction, and correction must preserve the expected balance.");
+    assert.equal(entries.length, 4, "Replayed requests must not create additional point entries.");
+    assert.equal(entries.reduce((total, entry) => total + entry.amount, 0), -4, "Award, deductions, and correction must preserve the negative balance.");
     assert.equal(await tx.auditLog.count({ where: { actorUserId: actor.id, targetType: "Member", targetId: memberId } }), 4);
-    assert.equal(await tx.auditLog.count({ where: { actorUserId: actor.id, targetType: "PointEntry", targetId: { in: entries.map((entry) => entry.id) } } }), 3);
+    assert.equal(await tx.auditLog.count({ where: { actorUserId: actor.id, targetType: "PointEntry", targetId: { in: entries.map((entry) => entry.id) } } }), 4);
 
     throw rollbackMarker;
   }, { isolationLevel: "Serializable", maxWait: 15_000, timeout: 90_000 });

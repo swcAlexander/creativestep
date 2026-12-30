@@ -184,7 +184,7 @@ export function createPointOperationWrite(
 
     const aggregate = await tx.pointEntry.aggregate({ where: { memberId }, _sum: { amount: true } });
     const currentBalance = aggregate._sum.amount ?? 0;
-    if (!Number.isSafeInteger(currentBalance) || currentBalance < 0 || currentBalance > 2_147_483_647) {
+    if (!Number.isSafeInteger(currentBalance) || currentBalance < -2_147_483_648 || currentBalance > 2_147_483_647) {
       throw new WriteError("Поточний баланс потребує перевірки цілісності перед зміною.", 409);
     }
     let amount: number;
@@ -199,12 +199,12 @@ export function createPointOperationWrite(
       actionName = "POINTS_AWARDED";
     } else if (operation.type === "DEDUCT") {
       if (!Number.isInteger(operation.amount) || operation.amount < 1) throw new WriteError("Кількість списання має бути додатним цілим числом.", 400);
-      if (currentBalance < operation.amount) throw new WriteError("Недостатньо балів для списання.", 409);
+      if (currentBalance - operation.amount < -2_147_483_648) throw new WriteError("Списання виходить за допустимий діапазон балансу.", 400);
       amount = -operation.amount;
       kind = "CORRECTION";
       actionName = "POINTS_DEDUCTED";
     } else {
-      if (!Number.isInteger(operation.balance) || operation.balance < 0 || operation.balance > 2_147_483_647) {
+      if (!Number.isInteger(operation.balance) || operation.balance < -2_147_483_648 || operation.balance > 2_147_483_647) {
         throw new WriteError("Цільовий баланс виходить за допустимий діапазон.", 400);
       }
       amount = operation.balance - currentBalance;

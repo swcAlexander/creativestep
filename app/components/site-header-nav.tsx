@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { signOut } from "@/app/login/actions";
@@ -70,7 +71,7 @@ export function SiteHeaderNav({ role }: Props) {
     <header className="site-header">
       <div className="site-header-left">
         <Link className="brand" href="/" aria-label="Creative Step — на головну">
-          <span className="brand-mark" aria-hidden="true">к</span>
+          <Image className="brand-mark" src="/Color_Splash_Paintbrush_Logo_v1.gif" alt="" width={38} height={38} unoptimized />
           <span className="brand-copy">
             <strong>Дитячий творчий крок</strong>
             <span>CREATIVE STEP</span>

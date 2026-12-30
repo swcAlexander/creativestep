@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { SiteHeader } from "@/app/components/site-header";
 import { getSiteUrl } from "@/lib/site-url";
 
@@ -106,7 +107,7 @@ export default function HomePage() {
 
       <footer className="site-footer" id="contact">
         <a className="brand brand-footer" href="#home">
-          <span className="brand-mark" aria-hidden="true">к</span>
+          <Image className="brand-mark" src="/Color_Splash_Paintbrush_Logo_v1.gif" alt="" width={38} height={38} unoptimized />
           <span className="brand-copy"><strong>Дитячий творчий крок</strong><span>CREATIVE STEP</span></span>
         </a>
         <p>Творимо можливості для дітей і громади.</p>

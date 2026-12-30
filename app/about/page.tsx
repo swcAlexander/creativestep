@@ -86,7 +86,7 @@ async function AboutPageContent() {
 
       <footer className="site-footer" id="contact">
         <Link className="brand brand-footer" href="/">
-          <span className="brand-mark" aria-hidden="true">к</span>
+          <Image className="brand-mark" src="/Color_Splash_Paintbrush_Logo_v1.gif" alt="" width={38} height={38} unoptimized />
           <span className="brand-copy">
             <strong>Дитячий творчий крок</strong>
             <span>CREATIVE STEP</span>

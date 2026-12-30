@@ -104,7 +104,7 @@ export function PointsAdminControls({ member, pending, onWrite, onSaved }: Props
             </select>
           </label>
           {operation === "CORRECT" ? (
-            <label>Новий баланс<input required type="number" min={0} step={1} value={balance} onChange={(event) => setBalance(event.target.value)} /></label>
+            <label>Новий баланс<input required type="number" step={1} value={balance} onChange={(event) => setBalance(event.target.value)} /></label>
           ) : (
             <label>Кількість балів<input required type="number" min={1} step={1} value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
           )}

@@ -82,6 +82,7 @@ export function parsePointOperation(body: Record<string, unknown>) {
   if (!Number.isFinite(occurredAt.getTime()) || occurredAt.toISOString().slice(0, 10) !== occurredAtValue) return null;
   if (typeof descriptionValue !== "string" || !descriptionValue.trim() || descriptionValue.trim().length > 1000) return null;
   const description = descriptionValue.trim();
+  const minPoints = -2_147_483_648;
   const maxPoints = 2_147_483_647;
 
   if (type === "AWARD" || type === "DEDUCT") {
@@ -91,7 +92,7 @@ export function parsePointOperation(body: Record<string, unknown>) {
   }
   if (type === "CORRECT") {
     const balance = body["balance"];
-    if (typeof balance !== "number" || !Number.isInteger(balance) || balance < 0 || balance > maxPoints || body["amount"] !== undefined) return null;
+    if (typeof balance !== "number" || !Number.isInteger(balance) || balance < minPoints || balance > maxPoints || body["amount"] !== undefined) return null;
     return { type, balance, occurredAt, description } as const;
   }
   return null;
