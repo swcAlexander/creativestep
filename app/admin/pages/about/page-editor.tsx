@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useRef, useState, type FormEvent } from "react";
-import type { AboutDirection, AboutPageInput } from "@/lib/admin/site-page";
+import type { AboutPageInput } from "@/lib/admin/site-page";
 
 type MediaOption = {
   id: string;
@@ -20,7 +20,10 @@ export function AboutPageEditor({ initial, media }: Props) {
   const [lead, setLead] = useState(initial.lead);
   const [mission, setMission] = useState(initial.mission);
   const [body, setBody] = useState(initial.body);
-  const [directions, setDirections] = useState(initial.directions);
+  const [directions, setDirections] = useState(initial.directions.map((direction) => ({
+    ...direction,
+    mediaIds: direction.mediaIds ?? [],
+  })));
   const [mediaIds, setMediaIds] = useState(initial.mediaIds);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -53,12 +56,37 @@ export function AboutPageEditor({ initial, media }: Props) {
     }
   }
 
-  function updateDirection(index: number, field: keyof AboutDirection, value: string) {
+  function updateDirection(index: number, field: "title" | "description", value: string) {
     setDirections((current) => current.map((direction, itemIndex) => itemIndex === index ? { ...direction, [field]: value } : direction));
   }
 
   function toggleMedia(id: string) {
     setMediaIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+  }
+
+  function moveMedia(ids: string[], id: string, offset: number) {
+    const index = ids.indexOf(id);
+    const target = index + offset;
+    if (index < 0 || target < 0 || target >= ids.length) return ids;
+    const next = [...ids];
+    [next[index], next[target]] = [next[target], next[index]];
+    return next;
+  }
+
+  function toggleDirectionMedia(directionIndex: number, id: string) {
+    setDirections((current) => current.map((direction, index) => {
+      if (index !== directionIndex) return direction;
+      const selectedIds = direction.mediaIds.includes(id)
+        ? direction.mediaIds.filter((mediaId) => mediaId !== id)
+        : [...direction.mediaIds, id];
+      return { ...direction, mediaIds: selectedIds };
+    }));
+  }
+
+  function moveDirectionMedia(directionIndex: number, id: string, offset: number) {
+    setDirections((current) => current.map((direction, index) => index === directionIndex
+      ? { ...direction, mediaIds: moveMedia(direction.mediaIds, id, offset) }
+      : direction));
   }
 
   return (
@@ -75,10 +103,37 @@ export function AboutPageEditor({ initial, media }: Props) {
           <div className="about-direction-fields" key={index}>
             <label>Назва<input value={direction.title} onChange={(event) => updateDirection(index, "title", event.target.value)} maxLength={150} required /></label>
             <label>Опис<textarea value={direction.description} onChange={(event) => updateDirection(index, "description", event.target.value)} maxLength={1000} rows={2} required /></label>
+            <fieldset className="about-direction-media">
+              <legend>Фотографії напрямку</legend>
+              <p>Обрано: {direction.mediaIds.length}.</p>
+              <div className="about-direction-media-options">
+                {media.filter((item) => item.contentType.startsWith("image/")).map((item) => (
+                  <label className="about-direction-media-option" key={item.id}>
+                    <input type="checkbox" checked={direction.mediaIds.includes(item.id)} onChange={() => toggleDirectionMedia(index, item.id)} />
+                    <Image src={item.url} alt="" width={96} height={72} unoptimized />
+                    <span>{item.originalFileName}</span>
+                  </label>
+                ))}
+              </div>
+              {direction.mediaIds.length ? (
+                <ol className="about-direction-media-order">
+                  {direction.mediaIds.map((id, position) => {
+                    const item = media.find((candidate) => candidate.id === id);
+                    return item ? (
+                      <li key={id}>
+                        <span>{position + 1}. {item.originalFileName}</span>
+                        <button type="button" className="text-action" disabled={position === 0} onClick={() => moveDirectionMedia(index, id, -1)}>↑</button>
+                        <button type="button" className="text-action" disabled={position === direction.mediaIds.length - 1} onClick={() => moveDirectionMedia(index, id, 1)}>↓</button>
+                      </li>
+                    ) : null;
+                  })}
+                </ol>
+              ) : null}
+            </fieldset>
             <button className="text-action about-remove-direction" type="button" onClick={() => setDirections((current) => current.filter((_, itemIndex) => itemIndex !== index))}>Прибрати напрямок</button>
           </div>
         ))}
-        <button className="button button-secondary" type="button" disabled={directions.length >= 12} onClick={() => setDirections((current) => [...current, { title: "", description: "" }])}>Додати напрямок</button>
+        <button className="button button-secondary" type="button" disabled={directions.length >= 12} onClick={() => setDirections((current) => [...current, { title: "", description: "", mediaIds: [] }])}>Додати напрямок</button>
       </fieldset>
 
       <fieldset className="about-media-picker">
@@ -95,6 +150,20 @@ export function AboutPageEditor({ initial, media }: Props) {
             ))}
           </div>
         )}
+        {mediaIds.length ? (
+          <ol className="about-media-order">
+            {mediaIds.map((id, position) => {
+              const item = media.find((candidate) => candidate.id === id);
+              return item ? (
+                <li key={id}>
+                  <span>{position + 1}. {item.originalFileName}</span>
+                  <button type="button" className="text-action" disabled={position === 0} onClick={() => setMediaIds((current) => moveMedia(current, id, -1))}>↑</button>
+                  <button type="button" className="text-action" disabled={position === mediaIds.length - 1} onClick={() => setMediaIds((current) => moveMedia(current, id, 1))}>↓</button>
+                </li>
+              ) : null;
+            })}
+          </ol>
+        ) : null}
       </fieldset>
 
       {error ? <p className="form-error" role="alert">{error}</p> : null}

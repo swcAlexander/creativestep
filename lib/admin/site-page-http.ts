@@ -26,11 +26,18 @@ export function parseAboutPageInput(value: Record<string, unknown>): AboutPageIn
   for (const item of value.directions) {
     if (!item || typeof item !== "object" || Array.isArray(item)) return null;
     const direction = item as Record<string, unknown>;
-    if (Object.keys(direction).some((key) => key !== "title" && key !== "description")) return null;
+    if (Object.keys(direction).some((key) => key !== "title" && key !== "description" && key !== "mediaIds")) return null;
     const directionTitle = typeof direction.title === "string" ? direction.title.trim() : "";
     const description = typeof direction.description === "string" ? direction.description.trim() : "";
     if (!directionTitle || directionTitle.length > 150 || !description || description.length > 1000) return null;
-    directions.push({ title: directionTitle, description });
+    if (!Array.isArray(direction.mediaIds)) return null;
+    const mediaIds: string[] = [];
+    for (const mediaId of direction.mediaIds) {
+      if (typeof mediaId !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(mediaId)) return null;
+      mediaIds.push(mediaId);
+    }
+    if (mediaIds.length !== new Set(mediaIds).size || mediaIds.length > 40) return null;
+    directions.push({ title: directionTitle, description, mediaIds });
   }
   if (!Array.isArray(value.mediaIds) || value.mediaIds.length > 40) return null;
   const mediaIds: string[] = [];

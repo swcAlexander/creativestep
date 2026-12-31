@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { SiteHeader } from "@/app/components/site-header";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getAboutPage, listMediaAssets, type AboutPageInput } from "@/lib/admin/site-page";
+import { getAboutPage, getMediaAssetsByIds, listMediaAssets, type AboutPageInput } from "@/lib/admin/site-page";
 import { AboutPageEditor } from "./page-editor";
 
 export default async function AdminAboutPage() {
@@ -12,8 +12,10 @@ export default async function AdminAboutPage() {
     getAboutPage(true),
     listMediaAssets({ page: 1, includeArchived: false }),
   ]);
+  const directionMediaIds = page.directions.flatMap((direction) => direction.mediaIds);
+  const directionMedia = await getMediaAssetsByIds(directionMediaIds);
   const attachedActive = page.media.filter(({ mediaAsset }) => mediaAsset.archivedAt === null).map(({ mediaAsset }) => mediaAsset);
-  const media = [...attachedActive, ...mediaPage.items]
+  const media = [...attachedActive, ...directionMedia, ...mediaPage.items]
     .filter((item, index, items) => items.findIndex((other) => other.id === item.id) === index)
     .map((item) => ({ ...item, url: `/api/media/${encodeURIComponent(item.id)}` }));
   const initial: AboutPageInput = {

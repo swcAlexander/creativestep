@@ -5,7 +5,7 @@ import { archiveSitePageMediaLinks, isMediaPubliclyAvailable } from "@/lib/admin
 
 type Transaction = Prisma.TransactionClient;
 
-export type AboutDirection = { title: string; description: string };
+export type AboutDirection = { title: string; description: string; mediaIds: string[] };
 export type AboutPageInput = {
   title: string;
   lead: string;
@@ -22,9 +22,9 @@ export const defaultAboutPage = {
   mission: "Підтримувати творчий розвиток дітей і створювати можливості діяти разом.",
   body: "",
   directions: [
-    { title: "Творчі майстерні", description: "Простір, де можна пробувати нове, створювати й ділитися ідеями." },
-    { title: "Спільні події", description: "Зустрічі та ініціативи, що об’єднують дітей, родини й громаду." },
-    { title: "Добрі справи", description: "Підтримуємо одне одного та втілюємо корисні ідеї разом." },
+    { title: "Творчі майстерні", description: "Простір, де можна пробувати нове, створювати й ділитися ідеями.", mediaIds: [] },
+    { title: "Спільні події", description: "Зустрічі та ініціативи, що об’єднують дітей, родини й громаду.", mediaIds: [] },
+    { title: "Добрі справи", description: "Підтримуємо одне одного та втілюємо корисні ідеї разом.", mediaIds: [] },
   ],
 } satisfies Omit<AboutPageInput, "mediaIds"> & { slug: string };
 
@@ -40,7 +40,12 @@ export async function getAboutPage(includeArchivedMedia = false) {
   const page = await prisma.sitePage.findUnique({ where: { slug: "about" }, include: pageInclude });
   if (!page) return { ...defaultAboutPage, media: [], createdAt: null, updatedAt: null };
   const media = page.media.filter(({ mediaAsset }) => includeArchivedMedia || mediaAsset.archivedAt === null);
-  return { ...page, directions: page.directions as AboutDirection[], media };
+  const directions = (page.directions as Array<Partial<AboutDirection>>).map((direction) => ({
+    title: direction.title ?? "",
+    description: direction.description ?? "",
+    mediaIds: Array.isArray(direction.mediaIds) ? direction.mediaIds : [],
+  }));
+  return { ...page, directions, media };
 }
 
 export async function listMediaAssets(input: { page: number; query?: string; includeArchived: boolean }) {
@@ -62,6 +67,14 @@ export async function listMediaAssets(input: { page: number; query?: string; inc
   return { items: assets, total, page: input.page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
 }
 
+export async function getMediaAssetsByIds(ids: string[]) {
+  if (ids.length === 0) return [];
+  return prisma.mediaAsset.findMany({
+    where: { id: { in: ids }, archivedAt: null },
+    select: { id: true, originalFileName: true, contentType: true, sizeBytes: true, altText: true },
+  });
+}
+
 export async function getActiveMediaAsset(
   id: string,
   mediaAssets: Pick<typeof prisma.mediaAsset, "findFirst"> = prisma.mediaAsset,
@@ -74,10 +87,14 @@ export async function getActiveMediaAsset(
       sitePages: { where: { archivedAt: null }, select: { sitePageId: true, archivedAt: true } },
     },
   });
+  const aboutPage = await prisma.sitePage.findUnique({ where: { slug: "about" }, select: { directions: true } });
+  const directionMediaIds = aboutPage
+    ? (aboutPage.directions as Array<Partial<AboutDirection>>).flatMap((direction) => direction.mediaIds ?? [])
+    : [];
   return asset ? {
     id: asset.id,
     storageKey: asset.storageKey,
-    isPublic: isMediaPubliclyAvailable({ assetArchivedAt: null, activePageLinks: asset.sitePages }),
+    isPublic: directionMediaIds.includes(id) || isMediaPubliclyAvailable({ assetArchivedAt: null, activePageLinks: asset.sitePages }),
   } : null;
 }
 
@@ -103,6 +120,14 @@ export function updateAboutPageWrite(tx: Transaction, actorUserId: string, key: 
     if (mediaIds.length) {
       const activeCount = await tx.mediaAsset.count({ where: { id: { in: mediaIds }, archivedAt: null } });
       if (activeCount !== mediaIds.length) throw new WriteError("Один або кілька медіафайлів недоступні.", 404);
+    }
+    const directionMediaIds = [...new Set(input.directions.flatMap((direction) => direction.mediaIds))];
+    if (directionMediaIds.length > 40) throw new WriteError("До напрямків можна додати не більше 40 фотографій.", 400);
+    if (directionMediaIds.length) {
+      const activeImages = await tx.mediaAsset.count({
+        where: { id: { in: directionMediaIds }, archivedAt: null, contentType: { startsWith: "image/" } },
+      });
+      if (activeImages !== directionMediaIds.length) throw new WriteError("До напрямків можна додати лише доступні фотографії.", 400);
     }
 
     const current = await tx.sitePage.findUnique({ where: { slug: "about" }, include: { media: { orderBy: { position: "asc" } } } });

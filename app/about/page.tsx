@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
-import { getAboutPage } from "@/lib/admin/site-page";
+import { getAboutPage, getMediaAssetsByIds } from "@/lib/admin/site-page";
 import { MarkdownContent } from "@/app/content/markdown-content";
 import { SiteHeader } from "@/app/components/site-header";
 
@@ -28,6 +28,9 @@ export default function AboutPage() {
 async function AboutPageContent() {
   const page = await getAboutPage();
   const directions = page.directions;
+  const directionMediaIds = directions.flatMap((direction) => direction.mediaIds);
+  const directionMedia = await getMediaAssetsByIds(directionMediaIds);
+  const directionMediaById = new Map(directionMedia.map((item) => [item.id, item]));
   return (
     <div className="about-page">
       <SiteHeader />
@@ -78,6 +81,14 @@ async function AboutPageContent() {
                 <div className="direction-symbol" aria-hidden="true">✳</div>
                 <h3>{direction.title}</h3>
                 <p>{direction.description}</p>
+                {direction.mediaIds.length ? (
+                  <div className="direction-media-gallery" aria-label={`Фотографії напрямку ${direction.title}`}>
+                    {direction.mediaIds.map((id) => {
+                      const item = directionMediaById.get(id);
+                      return item ? <Image key={id} src={`/api/media/${encodeURIComponent(id)}`} alt={item.altText} width={600} height={420} unoptimized /> : null;
+                    })}
+                  </div>
+                ) : null}
               </article>
             ))}
           </div>
