@@ -8,25 +8,20 @@ export type MediaUploadInput = {
   checksumSha256: string;
 };
 
-const maxSizes: Record<string, number> = {
-  "image/jpeg": 15 * 1024 * 1024,
-  "image/png": 15 * 1024 * 1024,
-  "image/webp": 15 * 1024 * 1024,
-  "image/gif": 15 * 1024 * 1024,
-  "image/avif": 15 * 1024 * 1024,
-  "application/pdf": 25 * 1024 * 1024,
-  "video/mp4": 100 * 1024 * 1024,
-};
+const imageMaxSize = 15 * 1024 * 1024;
+const pdfMaxSize = 25 * 1024 * 1024;
 
-const extensions: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/gif": "gif",
-  "image/avif": "avif",
-  "application/pdf": "pdf",
-  "video/mp4": "mp4",
-};
+function mediaExtension(contentType: string) {
+  const known: Record<string, string> = {
+    "image/jpeg": "jpg",
+    "image/svg+xml": "svg",
+    "application/pdf": "pdf",
+  };
+  if (known[contentType]) return known[contentType];
+  const subtype = contentType.split("/", 2)[1] ?? "";
+  const normalized = subtype.split("+", 1)[0].replace(/[^a-z0-9]/gi, "").toLowerCase();
+  return normalized || "bin";
+}
 
 export function parseMediaUploadInput(value: Record<string, unknown>): MediaUploadInput | null {
   const allowedKeys = new Set(["originalFileName", "contentType", "sizeBytes", "altText", "checksumSha256"]);
@@ -39,7 +34,8 @@ export function parseMediaUploadInput(value: Record<string, unknown>): MediaUplo
   if (typeof rawName !== "string" || typeof contentType !== "string" || typeof sizeBytes !== "number" || typeof rawAltText !== "string" || typeof checksumSha256 !== "string") return null;
   const originalFileName = rawName.trim().replace(/[\\/\u0000-\u001f\u007f]/g, "").slice(0, 255);
   const altText = rawAltText.trim();
-  const maxSize = maxSizes[contentType];
+  const isImage = contentType.startsWith("image/");
+  const maxSize = isImage ? imageMaxSize : contentType === "application/pdf" ? pdfMaxSize : null;
   if (!originalFileName || originalFileName === "." || originalFileName === ".." || !maxSize) return null;
   if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > maxSize) return null;
   if (altText.length > 300 || (contentType.startsWith("image/") && !altText)) return null;
@@ -52,7 +48,7 @@ export function createMediaStorageKey(actorUserId: string, idempotencyKey: strin
   if (!secret || Buffer.byteLength(secret, "utf8") < 32) throw new Error("SESSION_SECRET must contain at least 32 bytes.");
   const payload = JSON.stringify([actorUserId, idempotencyKey, input.originalFileName, input.contentType, input.sizeBytes, input.altText, input.checksumSha256]);
   const digest = createHmac("sha256", secret).update(payload).digest("hex");
-  return `media/${actorUserId}/${digest}.${extensions[input.contentType]}`;
+  return `media/${actorUserId}/${digest}.${mediaExtension(input.contentType)}`;
 }
 
 export async function readJsonObject(request: Request): Promise<Record<string, unknown> | null> {

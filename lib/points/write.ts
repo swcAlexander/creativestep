@@ -20,6 +20,8 @@ export type PointOperation =
   | { type: "DEDUCT"; amount: number; occurredAt: Date; description: string }
   | { type: "CORRECT"; balance: number; occurredAt: Date; description: string };
 
+export type PointEntryEdit = { amount: number; occurredAt: Date; description: string };
+
 export type WriteResult = { status: number; body: JsonObject; replayed: boolean };
 
 function digest(operation: string, payload: unknown) {
@@ -230,6 +232,45 @@ export function createPointOperationWrite(
       { memberId, kind, amount, occurredAt: entry.occurredAt.toISOString(), description: entry.description, balance },
       { balance: currentBalance });
     return { status: 201, body: { entry: responseEntry, balance } };
+  });
+}
+
+export function updatePointEntryWrite(
+  tx: Transaction,
+  actorUserId: string,
+  key: string,
+  memberId: string,
+  entryId: string,
+  edit: PointEntryEdit,
+) {
+  return runIdempotently(tx, actorUserId, key, "points.entry.update", { memberId, entryId, ...edit }, async () => {
+    const entry = await tx.pointEntry.findUnique({ where: { id: entryId } });
+    if (!entry) throw new WriteError("Запис історії не знайдено.", 404);
+    if (entry.memberId !== memberId) throw new WriteError("Запис історії належить іншому учаснику.", 409);
+    if (edit.amount === 0) throw new WriteError("Сума запису не може дорівнювати нулю.", 400);
+    if (entry.kind === "AWARD" && edit.amount < 1) throw new WriteError("Нарахування має бути додатним числом.", 400);
+
+    const aggregate = await tx.pointEntry.aggregate({
+      where: { memberId },
+      _sum: { amount: true },
+    });
+    const currentBalance = aggregate._sum.amount ?? 0;
+    const updatedBalance = currentBalance - entry.amount + edit.amount;
+    if (!Number.isSafeInteger(updatedBalance) || updatedBalance < -2_147_483_648 || updatedBalance > 2_147_483_647) {
+      throw new WriteError("Після редагування загальний баланс виходить за допустимий діапазон.", 400);
+    }
+    if (entry.amount === edit.amount && entry.occurredAt.getTime() === edit.occurredAt.getTime() && entry.description === edit.description) {
+      return { status: 200, body: { entryId, balance: updatedBalance, changed: false } };
+    }
+
+    await tx.pointEntry.update({
+      where: { id: entryId },
+      data: { amount: edit.amount, occurredAt: edit.occurredAt, description: edit.description },
+    });
+    await writeAudit(tx, actorUserId, "POINTS_ENTRY_UPDATED", "PointEntry", entryId,
+      { memberId, kind: entry.kind, amount: edit.amount, occurredAt: edit.occurredAt.toISOString(), description: edit.description, balance: updatedBalance },
+      { amount: entry.amount, occurredAt: entry.occurredAt.toISOString(), description: entry.description, balance: currentBalance });
+    return { status: 200, body: { entryId, balance: updatedBalance, changed: true } };
   });
 }
 

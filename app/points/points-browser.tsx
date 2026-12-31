@@ -47,6 +47,8 @@ export function PointsBrowser({ initialMembers, isSuperAdmin }: PointsBrowserPro
   const [writePending, setWritePending] = useState(false);
   const [writeError, setWriteError] = useState("");
   const [newMember, setNewMember] = useState({ firstName: "", lastName: "", birthYear: "" });
+  const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
+  const [entryEdit, setEntryEdit] = useState({ amount: "", occurredAt: "", description: "" });
   const requestKeys = useRef(new Map<string, { fingerprint: string; key: string }>());
 
   useEffect(() => {
@@ -119,6 +121,32 @@ export function PointsBrowser({ initialMembers, isSuperAdmin }: PointsBrowserPro
       return next;
     });
     setExpandedId(null);
+  }
+
+  function startEntryEdit(entry: MemberProfile["pointEntries"][number]) {
+    setEditingEntryId(entry.id);
+    setEntryEdit({
+      amount: String(entry.amount),
+      occurredAt: entry.occurredAt.slice(0, 10),
+      description: entry.description,
+    });
+  }
+
+  async function saveEntryEdit(memberId: string, entryId: string) {
+    const success = await writeRequest(`point-entry:${entryId}:edit`, `/api/points/members/${encodeURIComponent(memberId)}/points/${encodeURIComponent(entryId)}`, {
+      amount: Number(entryEdit.amount),
+      occurredAt: entryEdit.occurredAt,
+      description: entryEdit.description,
+    }, "PATCH");
+    if (success) {
+      setEditingEntryId(null);
+      setProfiles((current) => {
+        const next = { ...current };
+        delete next[memberId];
+        return next;
+      });
+      setExpandedId(null);
+    }
   }
 
   async function toggleProfile(memberId: string) {
@@ -198,9 +226,24 @@ export function PointsBrowser({ initialMembers, isSuperAdmin }: PointsBrowserPro
                         <ol className="point-history">
                           {profile.pointEntries.map((entry) => (
                             <li key={entry.id}>
-                              <time dateTime={entry.occurredAt}>{new Date(entry.occurredAt).toLocaleDateString("uk-UA", { timeZone: "UTC" })}</time>
-                              <span className={`history-amount${entry.amount < 0 ? " is-negative" : ""}`}>{formatAmount(entry.amount)} балів</span>
-                              <p>{entry.description}</p>
+                              {isSuperAdmin && editingEntryId === entry.id ? (
+                                <form className="point-history-edit" onSubmit={(event) => { event.preventDefault(); void saveEntryEdit(profile.id, entry.id); }}>
+                                  <label>Сума<input required type="number" step={1} value={entryEdit.amount} onChange={(event) => setEntryEdit({ ...entryEdit, amount: event.target.value })} /></label>
+                                  <label>Дата<input required type="date" value={entryEdit.occurredAt} onChange={(event) => setEntryEdit({ ...entryEdit, occurredAt: event.target.value })} /></label>
+                                  <label className="point-history-edit-description">Причина<textarea required maxLength={1000} rows={2} value={entryEdit.description} onChange={(event) => setEntryEdit({ ...entryEdit, description: event.target.value })} /></label>
+                                  <div className="point-history-edit-actions">
+                                    <button type="submit" className="button button-primary" disabled={writePending}>Зберегти</button>
+                                    <button type="button" className="button button-secondary" disabled={writePending} onClick={() => setEditingEntryId(null)}>Скасувати</button>
+                                  </div>
+                                </form>
+                              ) : (
+                                <>
+                                  <time dateTime={entry.occurredAt}>{new Date(entry.occurredAt).toLocaleDateString("uk-UA", { timeZone: "UTC" })}</time>
+                                  <span className={`history-amount${entry.amount < 0 ? " is-negative" : ""}`}>{formatAmount(entry.amount)} балів</span>
+                                  <p>{entry.description}</p>
+                                  {isSuperAdmin ? <button type="button" className="text-action" disabled={writePending} onClick={() => startEntryEdit(entry)}>Редагувати</button> : null}
+                                </>
+                              )}
                             </li>
                           ))}
                         </ol>

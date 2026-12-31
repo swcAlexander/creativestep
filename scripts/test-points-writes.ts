@@ -45,18 +45,43 @@ try {
     await createPointOperationWrite(tx, actor.id, `test-deduct-${suffix}`, memberId, {
       type: "DEDUCT", amount: 3, occurredAt: operationDate, description: "Temporary integration fixture deduction",
     });
+    await assert.rejects(
+      createPointOperationWrite(tx, actor.id, `test-deduct-zero-${suffix}`, memberId, {
+        type: "DEDUCT", amount: 0, occurredAt: operationDate, description: "Invalid zero deduction check",
+      }),
+      (error: unknown) => error instanceof PointsWriteError && error.status === 400,
+    );
+    await assert.rejects(
+      createPointOperationWrite(tx, actor.id, `test-deduct-negative-${suffix}`, memberId, {
+        type: "DEDUCT", amount: -3, occurredAt: operationDate, description: "Invalid negative deduction check",
+      }),
+      (error: unknown) => error instanceof PointsWriteError && error.status === 400,
+    );
+    await createPointOperationWrite(tx, actor.id, `test-deduct-to-zero-${suffix}`, memberId, {
+      type: "DEDUCT", amount: 9, occurredAt: operationDate, description: "Temporary integration fixture deduction to zero",
+    });
+    assert.equal(
+      (await tx.pointEntry.aggregate({ where: { memberId }, _sum: { amount: true } }))._sum.amount,
+      0,
+      "Deduction must be allowed when the balance reaches zero.",
+    );
     await createPointOperationWrite(tx, actor.id, `test-low-${suffix}`, memberId, {
       type: "DEDUCT", amount: 10, occurredAt: operationDate, description: "Temporary integration fixture deduction below zero",
     });
+    assert.equal(
+      (await tx.pointEntry.aggregate({ where: { memberId }, _sum: { amount: true } }))._sum.amount,
+      -10,
+      "Deduction must be allowed when the current balance is negative.",
+    );
     await createPointOperationWrite(tx, actor.id, `test-correct-${suffix}`, memberId, {
       type: "CORRECT", balance: -4, occurredAt: operationDate, description: "Temporary integration fixture negative balance correction",
     });
 
     const entries = await tx.pointEntry.findMany({ where: { memberId }, select: { id: true, amount: true } });
-    assert.equal(entries.length, 4, "Replayed requests must not create additional point entries.");
+    assert.equal(entries.length, 5, "Replayed requests must not create additional point entries.");
     assert.equal(entries.reduce((total, entry) => total + entry.amount, 0), -4, "Award, deductions, and correction must preserve the negative balance.");
     assert.equal(await tx.auditLog.count({ where: { actorUserId: actor.id, targetType: "Member", targetId: memberId } }), 4);
-    assert.equal(await tx.auditLog.count({ where: { actorUserId: actor.id, targetType: "PointEntry", targetId: { in: entries.map((entry) => entry.id) } } }), 4);
+    assert.equal(await tx.auditLog.count({ where: { actorUserId: actor.id, targetType: "PointEntry", targetId: { in: entries.map((entry) => entry.id) } } }), 5);
 
     throw rollbackMarker;
   }, { isolationLevel: "Serializable", maxWait: 15_000, timeout: 90_000 });

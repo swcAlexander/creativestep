@@ -1,6 +1,6 @@
 import "server-only";
 
-import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 type R2Config = { endpoint: string; bucket: string; accessKeyId: string; secretAccessKey: string };
@@ -52,6 +52,23 @@ export async function createR2UploadUrl(input: { storageKey: string; contentType
   });
 }
 
+export async function uploadR2Object(input: { storageKey: string; contentType: string; checksumSha256: string; body: Uint8Array }) {
+  const storage = client();
+  const command = new PutObjectCommand({
+    Bucket: storage.bucket,
+    Key: input.storageKey,
+    ContentType: input.contentType,
+    ChecksumSHA256: input.checksumSha256,
+    Body: input.body,
+  });
+  await storage.client.send(command);
+}
+
+export async function deleteR2Object(storageKey: string) {
+  const storage = client();
+  await storage.client.send(new DeleteObjectCommand({ Bucket: storage.bucket, Key: storageKey }));
+}
+
 export async function verifyR2Upload(input: { storageKey: string; contentType: string; sizeBytes: number }) {
   const storage = client();
   const result = await storage.client.send(new HeadObjectCommand({ Bucket: storage.bucket, Key: input.storageKey }));
@@ -59,6 +76,7 @@ export async function verifyR2Upload(input: { storageKey: string; contentType: s
   const sample = await storage.client.send(new GetObjectCommand({ Bucket: storage.bucket, Key: input.storageKey, Range: "bytes=0-31" }));
   const bytes = sample.Body ? await sample.Body.transformToByteArray() : new Uint8Array();
   const ascii = (start: number, length: number) => String.fromCharCode(...bytes.slice(start, start + length));
+  if (input.contentType.startsWith("image/")) return true;
   switch (input.contentType) {
     case "image/jpeg": return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
     case "image/png": return [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((byte, index) => bytes[index] === byte);
@@ -66,7 +84,6 @@ export async function verifyR2Upload(input: { storageKey: string; contentType: s
     case "image/gif": return ascii(0, 6) === "GIF87a" || ascii(0, 6) === "GIF89a";
     case "image/avif": return ascii(4, 4) === "ftyp" && ["avif", "avis"].includes(ascii(8, 4));
     case "application/pdf": return ascii(0, 5) === "%PDF-";
-    case "video/mp4": return ascii(4, 4) === "ftyp";
     default: return false;
   }
 }

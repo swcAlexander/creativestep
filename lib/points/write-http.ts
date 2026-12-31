@@ -97,3 +97,17 @@ export function parsePointOperation(body: Record<string, unknown>) {
   }
   return null;
 }
+
+export function parsePointEntryEdit(body: Record<string, unknown>) {
+  const allowed = new Set(["amount", "occurredAt", "description"]);
+  if (Object.keys(body).some((key) => !allowed.has(key)) || Object.keys(body).length !== 3) return null;
+  const amount = body["amount"];
+  const occurredAtValue = body["occurredAt"];
+  const descriptionValue = body["description"];
+  if (typeof amount !== "number" || !Number.isInteger(amount) || amount === 0 || amount < -2_147_483_648 || amount > 2_147_483_647) return null;
+  if (typeof occurredAtValue !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(occurredAtValue)) return null;
+  const occurredAt = new Date(`${occurredAtValue}T00:00:00.000Z`);
+  if (!Number.isFinite(occurredAt.getTime()) || occurredAt.toISOString().slice(0, 10) !== occurredAtValue) return null;
+  if (typeof descriptionValue !== "string" || !descriptionValue.trim() || descriptionValue.trim().length > 1000) return null;
+  return { amount, occurredAt, description: descriptionValue.trim() } as const;
+}

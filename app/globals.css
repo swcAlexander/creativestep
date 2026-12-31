@@ -258,6 +258,13 @@ h2 { margin-bottom: 0; font-size: clamp(38px, 4.2vw, 58px); font-weight: 600; li
 .history-amount { color: var(--green); font-weight: 700; }
 .history-amount.is-negative { color: #a3332d; }
 .point-history p { margin: 0; line-height: 1.55; }
+.point-history-edit { grid-column: 1 / -1; display: grid; grid-template-columns: 140px 160px minmax(0, 1fr); gap: 12px; padding: 4px 0; }
+.point-history-edit label { display: grid; gap: 6px; color: var(--muted); font-size: 11px; font-weight: 600; }
+.point-history-edit input, .point-history-edit textarea { width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid #d9ddd5; background: #fff; color: var(--ink); font: inherit; font-size: 12px; }
+.point-history-edit textarea { resize: vertical; }
+.point-history-edit-description { grid-column: 1 / -1; }
+.point-history-edit-actions { grid-column: 1 / -1; display: flex; gap: 10px; }
+.point-history-edit-actions button { min-height: 38px; }
 .points-empty, .profile-message { padding: 22px 0; color: var(--muted); font-size: 13px; }
 .member-create { margin-bottom: 20px; border: 1px solid var(--line); background: #fff; }
 .member-create > summary { padding: 17px 20px; color: var(--green); font-size: 13px; font-weight: 700; cursor: pointer; }
@@ -431,6 +438,8 @@ h2 { margin-bottom: 0; font-size: clamp(38px, 4.2vw, 58px); font-weight: 600; li
   .member-points strong { font-size: 17px; }
   .point-history li { grid-template-columns: 90px minmax(80px, auto); gap: 8px 12px; }
   .point-history p { grid-column: 1 / -1; }
+  .point-history-edit { grid-template-columns: 1fr; }
+  .point-history-edit-description { grid-column: auto; }
   .profile-heading { display: grid; gap: 7px; }
   .member-create-form, .member-edit-form, .points-operation-grid { grid-template-columns: 1fr; }
   .points-operation-grid .operation-reason { grid-column: auto; }

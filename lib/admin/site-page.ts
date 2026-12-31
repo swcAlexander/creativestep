@@ -232,3 +232,28 @@ export function archiveMediaAssetWrite(tx: Transaction, actorUserId: string, key
     return { status: 200, body: { mediaId, archived: true, changed: true } };
   });
 }
+
+export function deleteMediaAssetWrite(tx: Transaction, actorUserId: string, key: string, mediaId: string) {
+  return runIdempotently(tx, actorUserId, key, "media.delete", { mediaId }, async () => {
+    const current = await tx.mediaAsset.findUnique({ where: { id: mediaId } });
+    if (!current) throw new WriteError("Медіафайл не знайдено.", 404);
+    await tx.auditLog.create({
+      data: {
+        actorUserId,
+        action: "MEDIA_DELETED",
+        targetType: "MediaAsset",
+        targetId: mediaId,
+        before: {
+          originalFileName: current.originalFileName,
+          contentType: current.contentType,
+          sizeBytes: current.sizeBytes,
+          altText: current.altText,
+          storageKey: current.storageKey,
+          archivedAt: current.archivedAt?.toISOString() ?? null,
+        },
+      },
+    });
+    await tx.mediaAsset.delete({ where: { id: mediaId } });
+    return { status: 200, body: { mediaId, storageKey: current.storageKey, deleted: true } };
+  });
+}

@@ -87,22 +87,18 @@ export function MediaManager({ initial }: Props) {
         altText,
         checksumSha256: await checksum(file),
       };
-      const presignResponse = await fetch("/api/admin/media/upload-url", {
+      const uploadFormData = new FormData();
+      uploadFormData.set("file", file);
+      uploadFormData.set("altText", altText);
+      uploadFormData.set("checksumSha256", requestBody.checksumSha256);
+      const uploadResponse = await fetch("/api/admin/media/upload", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Idempotency-Key": key },
-        body: JSON.stringify(requestBody),
+        headers: { "Idempotency-Key": key },
+        body: uploadFormData,
         cache: "no-store",
       });
-      const presignResult = await presignResponse.json() as { uploadUrl?: string; error?: string };
-      if (!presignResponse.ok || !presignResult.uploadUrl) throw new Error(presignResult.error ?? "Не вдалося підготувати upload.");
-
-      const uploadResponse = await fetch(presignResult.uploadUrl, {
-        method: "PUT",
-        headers: { "Content-Type": file.type, "x-amz-checksum-sha256": requestBody.checksumSha256 },
-        body: file,
-        credentials: "omit",
-      });
-      if (!uploadResponse.ok) throw new Error("R2 відхилив файл. Перевірте bucket CORS і спробуйте ще раз.");
+      const uploadResult = await uploadResponse.json() as { error?: string };
+      if (!uploadResponse.ok) throw new Error(uploadResult.error ?? "R2 відхилив файл.");
 
       const confirmResponse = await fetch("/api/admin/media/confirm", {
         method: "POST",
@@ -167,14 +163,36 @@ export function MediaManager({ initial }: Props) {
     }
   }
 
+  async function remove(item: MediaItem) {
+    if (!item.contentType.startsWith("image/")) return;
+    if (!window.confirm(`Назавжди видалити фотографію «${item.originalFileName}»? Це видалить файл із бази даних і сховища R2, а також усі прив’язки до сторінок.`)) return;
+    setPending(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/admin/media/${encodeURIComponent(item.id)}`, {
+        method: "DELETE",
+        headers: { "Idempotency-Key": crypto.randomUUID() },
+        cache: "no-store",
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error ?? "Не вдалося видалити фотографію.");
+      setSuccess("Фотографію видалено з бази даних і сховища R2.");
+      await loadPage(page);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Не вдалося видалити фотографію.");
+    } finally {
+      setPending(false);
+    }
+  }
+
   return (
     <section className="media-manager">
       <details className="content-create" open>
         <summary>Завантажити медіафайл</summary>
         <form ref={uploadForm} className="content-form" onSubmit={(event) => void upload(event)}>
-          <label className="content-form-wide">Файл<input name="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,application/pdf,video/mp4" required /></label>
+          <label className="content-form-wide">Файл<input name="file" type="file" accept="image/*,application/pdf" required /></label>
           <label className="content-form-wide">Alt-текст зображення<textarea name="altText" maxLength={300} rows={2} placeholder="Коротко опишіть вміст зображення" /></label>
-          <p className="media-upload-help">Зображення до 15 MB, PDF до 25 MB, MP4 до 100 MB. Файл зберігається в Cloudflare R2.</p>
+          <p className="media-upload-help">Підтримуються фото всіх форматів до 15 MB і PDF до 25 MB. Відео не підтримуються. Файл зберігається в Cloudflare R2.</p>
           <button className="button button-primary" type="submit" disabled={pending}>{pending ? "Завантаження…" : "Завантажити"}</button>
         </form>
       </details>
@@ -200,9 +218,10 @@ export function MediaManager({ initial }: Props) {
                 {item.archivedAt ? <p className="user-state is-disabled">В архіві</p> : (
                   <>
                     <details className="media-alt-edit"><summary>Змінити alt-текст</summary><form onSubmit={(event) => void updateAltText(item, event)}><label>Alt-текст<input name="altText" defaultValue={item.altText} maxLength={300} required={item.contentType.startsWith("image/")} /></label><button className="button button-secondary" type="submit" disabled={pending}>Зберегти</button></form></details>
-                    <div className="media-actions"><Link className="text-action" href={item.url} target="_blank" rel="noopener noreferrer">Відкрити</Link><button className="text-action content-archive" type="button" disabled={pending} onClick={() => void archive(item)}>Архівувати</button></div>
+                    <div className="media-actions"><Link className="text-action" href={item.url} target="_blank" rel="noopener noreferrer">Відкрити</Link><button className="text-action content-archive" type="button" disabled={pending} onClick={() => void archive(item)}>Архівувати</button>{item.contentType.startsWith("image/") ? <button className="text-action content-archive" type="button" disabled={pending} onClick={() => void remove(item)}>Видалити назавжди</button> : null}</div>
                   </>
                 )}
+                {item.archivedAt && item.contentType.startsWith("image/") ? <div className="media-actions"><button className="text-action content-archive" type="button" disabled={pending} onClick={() => void remove(item)}>Видалити назавжди</button></div> : null}
               </div>
             </li>
           ))}
