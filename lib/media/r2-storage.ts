@@ -58,7 +58,6 @@ export async function uploadR2Object(input: { storageKey: string; contentType: s
     Bucket: storage.bucket,
     Key: input.storageKey,
     ContentType: input.contentType,
-    ChecksumSHA256: input.checksumSha256,
     Body: input.body,
   });
   await storage.client.send(command);

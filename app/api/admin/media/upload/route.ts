@@ -36,7 +36,8 @@ export async function POST(request: NextRequest) {
       body: new Uint8Array(await file.arrayBuffer()),
     });
     return NextResponse.json({ storageKey }, { headers: { "Cache-Control": "private, no-store" } });
-  } catch {
+  } catch (error) {
+    console.error("R2 media upload failed", error);
     return NextResponse.json({ error: "Не вдалося завантажити файл у R2." }, { status: 502 });
   }
 }
