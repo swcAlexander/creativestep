@@ -91,3 +91,8 @@ export async function createR2DownloadUrl(storageKey: string) {
   const storage = client();
   return getSignedUrl(storage.client, new GetObjectCommand({ Bucket: storage.bucket, Key: storageKey }), { expiresIn: 300 });
 }
+
+export async function getR2Object(storageKey: string) {
+  const storage = client();
+  return storage.client.send(new GetObjectCommand({ Bucket: storage.bucket, Key: storageKey }));
+}
