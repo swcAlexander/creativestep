@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { getAboutPage, getMediaAssetsByIds } from "@/lib/admin/site-page";
 import { MarkdownContent } from "@/app/content/markdown-content";
 import { SiteHeader } from "@/app/components/site-header";
+import { AboutMediaSlider } from "./about-media-slider";
 
 export const dynamic = "force-dynamic";
 
@@ -57,12 +58,15 @@ async function AboutPageContent() {
 
         {page.media.length ? (
           <section className="about-media-gallery section-wrap" aria-label="Фотографії та медіафайли організації">
-            {page.media.map(({ mediaAsset }) => {
-              const url = `/api/media/${encodeURIComponent(mediaAsset.id)}`;
-              if (mediaAsset.contentType.startsWith("image/")) return <figure key={mediaAsset.id}><Image src={url} alt={mediaAsset.altText} width={900} height={650} unoptimized /></figure>;
-              if (mediaAsset.contentType.startsWith("video/")) return <figure key={mediaAsset.id}><video src={url} controls preload="metadata" aria-label={mediaAsset.altText || mediaAsset.originalFileName} /></figure>;
-              return <p key={mediaAsset.id}><Link href={url} target="_blank" rel="noopener noreferrer">{mediaAsset.originalFileName}</Link></p>;
-            })}
+            <AboutMediaSlider
+              variant="hero"
+              label="Фотографії організації"
+              items={page.media.filter(({ mediaAsset }) => mediaAsset.contentType.startsWith("image/")).map(({ mediaAsset }) => ({
+                id: mediaAsset.id,
+                url: `/api/media/${encodeURIComponent(mediaAsset.id)}`,
+                alt: mediaAsset.altText,
+              }))}
+            />
           </section>
         ) : null}
 
@@ -82,12 +86,14 @@ async function AboutPageContent() {
                 <h3>{direction.title}</h3>
                 <p>{direction.description}</p>
                 {direction.mediaIds.length ? (
-                  <div className="direction-media-gallery" aria-label={`Фотографії напрямку ${direction.title}`}>
-                    {direction.mediaIds.map((id) => {
+                  <AboutMediaSlider
+                    variant="direction"
+                    label={`Фотографії напрямку ${direction.title}`}
+                    items={direction.mediaIds.flatMap((id) => {
                       const item = directionMediaById.get(id);
-                      return item ? <Image key={id} src={`/api/media/${encodeURIComponent(id)}`} alt={item.altText} width={600} height={420} unoptimized /> : null;
+                      return item ? [{ id, url: `/api/media/${encodeURIComponent(id)}`, alt: item.altText }] : [];
                     })}
-                  </div>
+                  />
                 ) : null}
               </article>
             ))}
