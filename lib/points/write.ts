@@ -249,8 +249,6 @@ export function updatePointEntryWrite(
     if (!entry) throw new WriteError("Запис історії не знайдено.", 404);
     if (entry.memberId !== memberId) throw new WriteError("Запис історії належить іншому учаснику.", 409);
     if (edit.amount === 0) throw new WriteError("Сума запису не може дорівнювати нулю.", 400);
-    if (entry.kind === "AWARD" && edit.amount < 1) throw new WriteError("Нарахування має бути додатним числом.", 400);
-
     const aggregate = await tx.pointEntry.aggregate({
       where: { memberId },
       _sum: { amount: true },
@@ -272,6 +270,31 @@ export function updatePointEntryWrite(
       { memberId, kind: entry.kind, amount: edit.amount, occurredAt: edit.occurredAt.toISOString(), description: edit.description, balance: updatedBalance },
       { amount: entry.amount, occurredAt: entry.occurredAt.toISOString(), description: entry.description, balance: currentBalance });
     return { status: 200, body: { entryId, balance: updatedBalance, changed: true } };
+  });
+}
+
+export function deletePointEntryWrite(
+  tx: Transaction,
+  actorUserId: string,
+  key: string,
+  memberId: string,
+  entryId: string,
+) {
+  return runIdempotently(tx, actorUserId, key, "points.entry.delete", { memberId, entryId }, async () => {
+    const entry = await tx.pointEntry.findUnique({ where: { id: entryId } });
+    if (!entry) throw new WriteError("Запис історії не знайдено.", 404);
+    if (entry.memberId !== memberId) throw new WriteError("Запис історії належить іншому учаснику.", 409);
+    const aggregate = await tx.pointEntry.aggregate({ where: { memberId }, _sum: { amount: true } });
+    const currentBalance = aggregate._sum.amount ?? 0;
+    const balance = currentBalance - entry.amount;
+    if (!Number.isSafeInteger(balance) || balance < -2_147_483_648 || balance > 2_147_483_647) {
+      throw new WriteError("Після видалення загальний баланс виходить за допустимий діапазон.", 400);
+    }
+    await tx.pointEntry.delete({ where: { id: entryId } });
+    await writeAudit(tx, actorUserId, "POINTS_ENTRY_DELETED", "PointEntry", entryId,
+      { memberId, kind: entry.kind, amount: entry.amount, occurredAt: entry.occurredAt.toISOString(), description: entry.description, balance },
+      { memberId, kind: entry.kind, amount: entry.amount, occurredAt: entry.occurredAt.toISOString(), description: entry.description, balance: currentBalance });
+    return { status: 200, body: { entryId, balance, deleted: true } };
   });
 }
 

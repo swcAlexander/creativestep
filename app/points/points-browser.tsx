@@ -149,6 +149,20 @@ export function PointsBrowser({ initialMembers, isSuperAdmin }: PointsBrowserPro
     }
   }
 
+  async function deleteEntry(memberId: string, entryId: string) {
+    if (!window.confirm("Назавжди видалити цей запис із історії балів? Загальний баланс учасника буде перераховано.")) return;
+    const success = await writeRequest(`point-entry:${entryId}:delete`, `/api/points/members/${encodeURIComponent(memberId)}/points/${encodeURIComponent(entryId)}`, {}, "DELETE");
+    if (success) {
+      setEditingEntryId(null);
+      setProfiles((current) => {
+        const next = { ...current };
+        delete next[memberId];
+        return next;
+      });
+      setExpandedId(null);
+    }
+  }
+
   async function toggleProfile(memberId: string) {
     if (expandedId === memberId) {
       setExpandedId(null);
@@ -234,6 +248,7 @@ export function PointsBrowser({ initialMembers, isSuperAdmin }: PointsBrowserPro
                                   <div className="point-history-edit-actions">
                                     <button type="submit" className="button button-primary" disabled={writePending}>Зберегти</button>
                                     <button type="button" className="button button-secondary" disabled={writePending} onClick={() => setEditingEntryId(null)}>Скасувати</button>
+                                    <button type="button" className="button button-danger" disabled={writePending} onClick={() => void deleteEntry(profile.id, entry.id)}>Видалити запис</button>
                                   </div>
                                 </form>
                               ) : (
@@ -241,7 +256,7 @@ export function PointsBrowser({ initialMembers, isSuperAdmin }: PointsBrowserPro
                                   <time dateTime={entry.occurredAt}>{new Date(entry.occurredAt).toLocaleDateString("uk-UA", { timeZone: "UTC" })}</time>
                                   <span className={`history-amount${entry.amount < 0 ? " is-negative" : ""}`}>{formatAmount(entry.amount)} балів</span>
                                   <p>{entry.description}</p>
-                                  {isSuperAdmin ? <button type="button" className="text-action" disabled={writePending} onClick={() => startEntryEdit(entry)}>Редагувати</button> : null}
+                                  {isSuperAdmin ? <div className="point-history-actions"><button type="button" className="text-action" disabled={writePending} onClick={() => startEntryEdit(entry)}>Редагувати</button><button type="button" className="text-action" disabled={writePending} onClick={() => void deleteEntry(profile.id, entry.id)}>Видалити запис</button></div> : null}
                                 </>
                               )}
                             </li>

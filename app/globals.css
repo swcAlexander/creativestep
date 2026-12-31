@@ -265,6 +265,8 @@ h2 { margin-bottom: 0; font-size: clamp(38px, 4.2vw, 58px); font-weight: 600; li
 .point-history-edit-description { grid-column: 1 / -1; }
 .point-history-edit-actions { grid-column: 1 / -1; display: flex; gap: 10px; }
 .point-history-edit-actions button { min-height: 38px; }
+.point-history-actions { display: flex; flex-wrap: wrap; gap: 12px; grid-column: 1 / -1; }
+.button-danger { border: 1px solid #a3332d; background: #fff; color: #a3332d; cursor: pointer; }
 .points-empty, .profile-message { padding: 22px 0; color: var(--muted); font-size: 13px; }
 .member-create { margin-bottom: 20px; border: 1px solid var(--line); background: #fff; }
 .member-create > summary { padding: 17px 20px; color: var(--green); font-size: 13px; font-weight: 700; cursor: pointer; }
