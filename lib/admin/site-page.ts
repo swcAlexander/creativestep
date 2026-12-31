@@ -253,6 +253,7 @@ export function deleteMediaAssetWrite(tx: Transaction, actorUserId: string, key:
         },
       },
     });
+    await tx.sitePageMedia.deleteMany({ where: { mediaAssetId: mediaId } });
     await tx.mediaAsset.delete({ where: { id: mediaId } });
     return { status: 200, body: { mediaId, storageKey: current.storageKey, deleted: true } };
   });
