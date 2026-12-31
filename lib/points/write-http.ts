@@ -13,6 +13,15 @@ export async function authorizePointsWrite() {
 
 export { authorizePointsWrite as authorizeSuperAdminWrite };
 
+export async function authorizeUserAdminWrite() {
+  const user = await getCurrentUser();
+  if (!user) return { user: null, response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+  if (user.role !== "ADMIN" && user.role !== "SUPER_ADMIN") {
+    return { user: null, response: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+  }
+  return { user, response: null };
+}
+
 export function readIdempotencyKey(request: Request) {
   const key = request.headers.get("Idempotency-Key")?.trim() ?? "";
   return /^[A-Za-z0-9._:-]{8,64}$/.test(key) ? key : null;

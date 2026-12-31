@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 
-type UserRole = "ADMIN" | "SUPER_ADMIN";
+type UserRole = "USER" | "ADMIN" | "SUPER_ADMIN";
 type AdminUser = {
   id: string;
   email: string;
@@ -11,13 +11,15 @@ type AdminUser = {
   createdAt: string;
   member: { firstName: string; lastName: string; birthYear: number };
 };
-type Props = { initialUsers: AdminUser[]; currentUserId: string };
+type Props = { initialUsers: AdminUser[]; currentUserId: string; currentUserRole: UserRole };
 
 function roleLabel(role: UserRole) {
-  return role === "SUPER_ADMIN" ? "Суперадміністратор" : "Адміністратор";
+  if (role === "SUPER_ADMIN") return "Суперадміністратор";
+  if (role === "ADMIN") return "Адміністратор";
+  return "Користувач";
 }
 
-export function UsersManager({ initialUsers, currentUserId }: Props) {
+export function UsersManager({ initialUsers, currentUserId, currentUserRole }: Props) {
   const [users, setUsers] = useState(initialUsers);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -90,6 +92,9 @@ export function UsersManager({ initialUsers, currentUserId }: Props) {
     const success = await sendWrite(`update:${user.id}`, `/api/admin/users/${encodeURIComponent(user.id)}`, {
       email: String(formData.get("email") ?? ""),
       role: String(formData.get("role") ?? "ADMIN"),
+      firstName: String(formData.get("firstName") ?? ""),
+      lastName: String(formData.get("lastName") ?? ""),
+      birthYear: Number(formData.get("birthYear")),
     }, "PATCH");
     return success;
   }
@@ -117,10 +122,13 @@ export function UsersManager({ initialUsers, currentUserId }: Props) {
   return (
     <section className="users-manager">
       <details className="user-create">
-        <summary>Додати адміністратора</summary>
+        <summary>Додати користувача</summary>
         <form className="user-create-form" onSubmit={createUser}>
           <label>Email<input name="email" type="email" required maxLength={320} autoComplete="off" /></label>
-          <label>Роль<select name="role" defaultValue="ADMIN"><option value="ADMIN">Адміністратор</option><option value="SUPER_ADMIN">Суперадміністратор</option></select></label>
+          <label>Роль<select name="role" defaultValue={currentUserRole === "SUPER_ADMIN" ? "USER" : "USER"}>
+            <option value="USER">Користувач</option>
+            {currentUserRole === "SUPER_ADMIN" ? <><option value="ADMIN">Адміністратор</option><option value="SUPER_ADMIN">Суперадміністратор</option></> : null}
+          </select></label>
           <label>Ім’я учасника<input name="firstName" required maxLength={100} /></label>
           <label>Прізвище учасника<input name="lastName" required maxLength={100} /></label>
           <label>Рік народження<input name="birthYear" type="number" min={1900} max={new Date().getFullYear()} required /></label>
@@ -136,6 +144,8 @@ export function UsersManager({ initialUsers, currentUserId }: Props) {
         {users.map((user) => {
           const self = user.id === currentUserId;
           const isLastActiveSuper = user.role === "SUPER_ADMIN" && !user.disabledAt && activeSuperAdmins <= 1;
+          const canManage = currentUserRole === "SUPER_ADMIN" || user.role === "USER" || self;
+          if (!canManage) return null;
           return (
             <li className="user-card" key={user.id}>
               <div className="user-card-heading">
@@ -143,20 +153,24 @@ export function UsersManager({ initialUsers, currentUserId }: Props) {
                 <span className={`user-state${user.disabledAt ? " is-disabled" : ""}`}>{user.disabledAt ? "Вимкнений" : "Активний"}</span>
               </div>
               <p className="user-card-meta">{roleLabel(user.role)} · профіль учасника · {user.member.birthYear} р.</p>
-              {self ? <p className="user-protected-note">Поточний обліковий запис не можна змінювати на цій сторінці.</p> : (
+              {canManage ? (
                 <div className="user-actions">
                   <details>
-                    <summary>Змінити email або роль</summary>
+                    <summary>Редагувати обліковий запис</summary>
                     <form onSubmit={(event) => void updateUser(user, event)} className="user-edit-form">
                       <label>Email<input name="email" type="email" required maxLength={320} defaultValue={user.email} /></label>
-                      <label>Роль<select name="role" defaultValue={user.role}>
+                      {currentUserRole === "SUPER_ADMIN" ? <label>Роль<select name="role" defaultValue={user.role}>
+                        <option value="USER">Користувач</option>
                         <option value="ADMIN">Адміністратор</option>
                         <option value="SUPER_ADMIN" disabled={isLastActiveSuper}>Суперадміністратор</option>
-                      </select></label>
+                      </select></label> : <input type="hidden" name="role" value={user.role} />}
+                      <label>Ім’я<input name="firstName" required maxLength={100} defaultValue={user.member.firstName} /></label>
+                      <label>Прізвище<input name="lastName" required maxLength={100} defaultValue={user.member.lastName} /></label>
+                      <label>Рік народження<input name="birthYear" type="number" min={1900} max={new Date().getFullYear()} required defaultValue={user.member.birthYear} /></label>
                       <button className="button button-secondary" type="submit" disabled={pending}>Зберегти</button>
                     </form>
                   </details>
-                  <button className="text-action" type="button" disabled={pending || (!user.disabledAt && isLastActiveSuper)} onClick={() => void toggleUser(user)}>
+                  <button className="text-action" type="button" disabled={pending || self || (!user.disabledAt && isLastActiveSuper)} onClick={() => void toggleUser(user)}>
                     {user.disabledAt ? "Активувати" : "Деактивувати"}
                   </button>
                   <details>
@@ -168,7 +182,7 @@ export function UsersManager({ initialUsers, currentUserId }: Props) {
                     </form>
                   </details>
                 </div>
-              )}
+              ) : null}
             </li>
           );
         })}

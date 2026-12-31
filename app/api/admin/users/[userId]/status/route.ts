@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { setAdminUserActiveWrite } from "@/lib/admin/users";
-import { authorizeSuperAdminWrite, readIdempotencyKey, readJsonObject, writeErrorResponse, writeSuccessResponse } from "@/lib/points/write-http";
+import { authorizeUserAdminWrite, readIdempotencyKey, readJsonObject, writeErrorResponse, writeSuccessResponse } from "@/lib/points/write-http";
 import { runSerializableWrite } from "@/lib/points/write";
 
 type UserRouteContext = { params: Promise<{ userId: string }> };
 
 export async function PATCH(request: Request, { params }: UserRouteContext) {
-  const auth = await authorizeSuperAdminWrite();
+  const auth = await authorizeUserAdminWrite();
   if (auth.response) return auth.response;
   const key = readIdempotencyKey(request);
   if (!key) return NextResponse.json({ error: "Потрібен коректний Idempotency-Key." }, { status: 400 });

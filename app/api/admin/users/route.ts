@@ -3,13 +3,13 @@ import { hashPassword } from "@/lib/auth/password";
 import { getCurrentUser } from "@/lib/auth/session";
 import { listAdminUsers, createAdminUserWrite } from "@/lib/admin/users";
 import { parseNewAdmin, readUserJson } from "@/lib/admin/users-http";
-import { authorizeSuperAdminWrite, readIdempotencyKey, writeErrorResponse, writeSuccessResponse } from "@/lib/points/write-http";
+import { authorizeUserAdminWrite, readIdempotencyKey, writeErrorResponse, writeSuccessResponse } from "@/lib/points/write-http";
 import { runSerializableWrite } from "@/lib/points/write";
 
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (user.role !== "SUPER_ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (user.role !== "ADMIN" && user.role !== "SUPER_ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   try {
     const users = await listAdminUsers();
@@ -20,7 +20,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await authorizeSuperAdminWrite();
+  const auth = await authorizeUserAdminWrite();
   if (auth.response) return auth.response;
   const key = readIdempotencyKey(request);
   if (!key) return NextResponse.json({ error: "Потрібен коректний Idempotency-Key." }, { status: 400 });

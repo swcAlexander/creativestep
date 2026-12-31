@@ -128,13 +128,15 @@ export function SiteHeaderNav({ role }: Props) {
                 >
                   Медіатека
                 </Link>
-                <Link
-                  href="/admin/users"
-                  aria-current={isActive(pathname, "/admin/users") ? "page" : undefined}
-                >
-                  Користувачі
-                </Link>
               </>
+            ) : null}
+            {isAdmin ? (
+              <Link
+                href="/admin/users"
+                aria-current={isActive(pathname, "/admin/users") ? "page" : undefined}
+              >
+                Користувачі
+              </Link>
             ) : null}
             <Link
               href="/points"
