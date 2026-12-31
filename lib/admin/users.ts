@@ -97,23 +97,24 @@ export function updateAdminUserWrite(
     await actorCanManageUser(tx, actorUserId, userId);
     const current = await tx.user.findUnique({ where: { id: userId }, select: { id: true, email: true, role: true, disabledAt: true, memberId: true } });
     if (!current) throw new WriteError("Користувача не знайдено.", 404);
+    const effectiveRole = current.role === "SUPER_ADMIN" && actorUserId === userId ? "SUPER_ADMIN" : input.role;
     if (actorUserId === userId) {
       const actor = await tx.user.findUniqueOrThrow({ where: { id: actorUserId }, select: { role: true } });
-      if (actor.role === "ADMIN" && input.role !== "ADMIN") throw new WriteError("Адміністратор не може змінювати власну роль.", 403);
+      if (actor.role === "ADMIN" && effectiveRole !== "ADMIN") throw new WriteError("Адміністратор не може змінювати власну роль.", 403);
     }
-    if (current.email === input.email && current.role === input.role) {
+    if (current.email === input.email && current.role === effectiveRole) {
       const member = await tx.member.findUnique({ where: { id: current.memberId }, select: { firstName: true, lastName: true, birthYear: true } });
       if (member && input.firstName === member.firstName && input.lastName === member.lastName && input.birthYear === member.birthYear) {
         return { status: 200, body: { userId, changed: false } };
       }
     }
 
-    if (current.role === "SUPER_ADMIN" && current.disabledAt === null && input.role !== "SUPER_ADMIN") {
+    if (current.role === "SUPER_ADMIN" && current.disabledAt === null && effectiveRole !== "SUPER_ADMIN") {
       const activeSuperAdmins = await tx.user.count({ where: { role: "SUPER_ADMIN", disabledAt: null } });
       if (activeSuperAdmins <= 1) throw new WriteError("Не можна знизити роль останнього активного SUPER_ADMIN.", 409);
     }
 
-    const updated = await tx.user.update({ where: { id: userId }, data: { email: input.email, role: input.role }, select: { id: true, email: true, role: true, disabledAt: true } });
+    const updated = await tx.user.update({ where: { id: userId }, data: { email: input.email, role: effectiveRole }, select: { id: true, email: true, role: true, disabledAt: true } });
     if (input.firstName !== undefined || input.lastName !== undefined || input.birthYear !== undefined) {
       await tx.member.update({
         where: { id: current.memberId },

@@ -180,8 +180,9 @@ export function createPointOperationWrite(
 ) {
   const operationName = `points.${operation.type.toLowerCase()}`;
   return runIdempotently(tx, actorUserId, key, operationName, { memberId, ...operation }, async () => {
-    const member = await tx.member.findUnique({ where: { id: memberId }, select: { id: true, archivedAt: true } });
+    const member = await tx.member.findUnique({ where: { id: memberId }, select: { id: true, archivedAt: true, user: { select: { role: true } } } });
     if (!member) throw new WriteError("Учасника не знайдено.", 404);
+    if (member.user && member.user.role !== "USER") throw new WriteError("Для адміністративних облікових записів операції балів недоступні.", 409);
     if (member.archivedAt) throw new WriteError("Нараховувати або змінювати бали неактивному учаснику не можна.", 409);
 
     const aggregate = await tx.pointEntry.aggregate({ where: { memberId }, _sum: { amount: true } });

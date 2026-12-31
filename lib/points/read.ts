@@ -6,16 +6,23 @@ export type MemberSort = "points_desc" | "points_asc" | "name_asc";
 
 export async function listPointMembers(search: string, sort: MemberSort) {
   const terms = search.trim().split(/\s+/).filter(Boolean).slice(0, 5);
+  const pointsParticipant = {
+    OR: [
+      { user: { is: null } },
+      { user: { is: { role: "USER" as const } } },
+    ],
+  };
   const members = await prisma.member.findMany({
     where: {
-      ...(terms.length > 0 ? {
-        AND: terms.map((term) => ({
+      AND: [
+        pointsParticipant,
+        ...(terms.length > 0 ? terms.map((term) => ({
           OR: [
             { firstName: { contains: term, mode: "insensitive" as const } },
             { lastName: { contains: term, mode: "insensitive" as const } },
           ],
-        })),
-      } : {}),
+        })) : []),
+      ],
     },
     select: { id: true, firstName: true, lastName: true, birthYear: true, archivedAt: true },
   });
@@ -41,7 +48,13 @@ export async function listPointMembers(search: string, sort: MemberSort) {
 
 export async function getPointMemberProfile(memberId: string) {
   return prisma.member.findUnique({
-    where: { id: memberId },
+    where: {
+      id: memberId,
+      OR: [
+        { user: { is: null } },
+        { user: { is: { role: "USER" } } },
+      ],
+    },
     select: {
       id: true,
       firstName: true,

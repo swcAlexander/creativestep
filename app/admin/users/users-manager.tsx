@@ -159,7 +159,7 @@ export function UsersManager({ initialUsers, currentUserId, currentUserRole }: P
                     <summary>Редагувати обліковий запис</summary>
                     <form onSubmit={(event) => void updateUser(user, event)} className="user-edit-form">
                       <label>Email<input name="email" type="email" required maxLength={320} defaultValue={user.email} /></label>
-                      {currentUserRole === "SUPER_ADMIN" ? <label>Роль<select name="role" defaultValue={user.role}>
+                      {currentUserRole === "SUPER_ADMIN" && !self ? <label>Роль<select name="role" defaultValue={user.role}>
                         <option value="USER">Користувач</option>
                         <option value="ADMIN">Адміністратор</option>
                         <option value="SUPER_ADMIN" disabled={isLastActiveSuper}>Суперадміністратор</option>
